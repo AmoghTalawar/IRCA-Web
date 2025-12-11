@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import Header from './components/Header';
 import Footer from './components/Footer';
 import ScrollToTopButton from './components/ScrollToTopButton';
+import FloatingWhatsAppButton from './components/FloatingWhatsAppButton';
 import HomePage from './pages/HomePage';
 import CenterDetailPage from './pages/CenterDetailPage';
 import IrcaCenterDetailPage from './pages/IrcaCenterDetailPage';
@@ -14,7 +15,7 @@ import PsychiatristsPage from './pages/PsychiatristsPage';
 import EventsPage from './pages/EventsPage';
 import FeedbackPage from './pages/FeedbackPage';
 import FAQPage from './pages/FAQPage';
-
+import Avoidance from './pages/Avoidance';
 // Scroll to top component
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -56,10 +57,11 @@ function App() {
             {/* Other pages */}
             <Route path="/events" element={<EventsPage />} />
             <Route path="/feedback" element={<FeedbackPage />} />
-            <Route path="/faq" element={<FAQPage />} />
+            <Route path="/avoidance" element={<Avoidance />} />
           </Routes>
         </main>
         <Footer />
+        <FloatingWhatsAppButton />
         <ScrollToTopButton />
       </div>
     </Router>

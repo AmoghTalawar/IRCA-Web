@@ -33,10 +33,21 @@ import {
   MessageSquare,
   ChevronDown
 } from 'lucide-react';
-import { karnatakaDistricts, hasFacilities } from '../data/karnatakaData';
-import { filterCenters, ircaTalukCenters, ircaCenterIdMap } from '../data/centers';
+import { getCompleteGeographicData, filterCenters } from '../services/supabaseService';
+import { ircaTalukCenters, ircaCenterIdMap } from '../data/centers';
 import { ircaNavigation } from '../utils/irca-details-handler';
 import { useNavigate } from 'react-router-dom';
+
+// Helper function to check if village has facilities
+const hasFacilities = (village: any): boolean => {
+  return (
+    village.facilities.governmentIRCA > 0 ||
+    village.facilities.privateIRCA > 0 ||
+    village.facilities.governmentHospital > 0 ||
+    village.facilities.privateHospital > 0 ||
+    village.facilities.psychiatrist > 0
+  );
+};
 
 const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -48,6 +59,22 @@ const Header = () => {
   const [hoveredIrcaTaluk, setHoveredIrcaTaluk] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  
+  // Supabase data state
+  const [karnatakaDistricts, setKarnatakaDistricts] = useState<any[]>([]);
+  
+  // Fetch geographic data on mount
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await getCompleteGeographicData();
+        setKarnatakaDistricts(data);
+      } catch (error) {
+        console.error('Error fetching geographic data:', error);
+      }
+    };
+    fetchData();
+  }, []);
 
   const districtsButtonRef = useRef<HTMLButtonElement | null>(null);
   const ircaButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -208,7 +235,7 @@ const Header = () => {
     { name: 'Districts', href: '#', icon: MapPin, dropdown: true, districts: karnatakaDistricts },
     { name: "IRCA's", href: '#', icon: MapPin, ircaDropdown: true, ircaTaluks: ircaTalukCenters },
     { name: 'Events', href: '/events', icon: Calendar },
-    { name: 'FAQ', href: '/faq', icon: HelpCircle },
+    { name: 'Avoidance', href: '/avoidance', icon: HelpCircle },
     { name: 'Contact', href: '/feedback', icon: MessageSquare },
   ];
 
@@ -405,7 +432,7 @@ const Header = () => {
                             role="menu"
                             aria-label={`Talukas in ${hoveredDistrict}`}
                           >
-                            {item.districts?.find(d => d.name === hoveredDistrict)?.talukas.map((taluka) => (
+                            {item.districts?.find((d: any) => d.name === hoveredDistrict)?.talukas.map((taluka: any) => (
                               <button
                                 key={taluka.name}
                                 ref={(el) => { talukaRefs.current[taluka.name] = el; }}
@@ -442,10 +469,10 @@ const Header = () => {
                             aria-label={`Villages in ${hoveredTaluka}`}
                           >
                             {item.districts
-                              ?.find(d => d.name === hoveredDistrict)
-                              ?.talukas.find(t => t.name === hoveredTaluka)
+                              ?.find((d: any) => d.name === hoveredDistrict)
+                              ?.talukas.find((t: any) => t.name === hoveredTaluka)
                               ?.villages.filter(hasFacilities)
-                              .map((village) => (
+                              .map((village: any) => (
                                 <button
                                   key={village.name}
                                   ref={(el) => { villageRefs.current[village.name] = el; }}
@@ -483,18 +510,19 @@ const Header = () => {
                           >
                             {(() => {
                               const villageData = item.districts
-                                ?.find(d => d.name === hoveredDistrict)
-                                ?.talukas.find(t => t.name === hoveredTaluka)
-                                ?.villages.find(v => v.name === hoveredVillage);
+                                ?.find((d: any) => d.name === hoveredDistrict)
+                                ?.talukas.find((t: any) => t.name === hoveredTaluka)
+                                ?.villages.find((v: any) => v.name === hoveredVillage);
                               if (!villageData) return null;
 
                               const district = hoveredDistrict!;
-                              const taluk = hoveredTaluka!;
+                              const taluka = hoveredTaluka!;
                               const village = hoveredVillage!;
 
+                              // Simplified navigation - always route to list pages with filters
+                              // This is better UX as users can see all options even if there's only one
                               const getSingleId = (type: 'irca' | 'hospital' | 'psychiatrist', cat?: 'government' | 'private') => {
-                                const res = filterCenters({ district, taluk, village, serviceType: type, category: cat });
-                                return res.length === 1 ? res[0].id : null;
+                                return null; // Route to list pages instead of direct detail pages
                               };
 
                               return (
@@ -509,7 +537,7 @@ const Header = () => {
                                         <Link
                                           to={villageData.facilities.governmentIRCA === 1
                                             ? `/center/${getSingleId('irca', 'government')}`
-                                            : `/centers/government?district=${district}&taluk=${taluk}&village=${village}`}
+                                            : `/centers/government?district=${district}&taluka=${taluka}&village=${village}`}
                                           className="flex justify-between text-green-600 hover:bg-green-50 px-3 py-2 rounded"
                                           onClick={closeAll}
                                         >
@@ -521,7 +549,7 @@ const Header = () => {
                                         <Link
                                           to={villageData.facilities.privateIRCA === 1
                                             ? `/center/${getSingleId('irca', 'private')}`
-                                            : `/centers/private?district=${district}&taluk=${taluk}&village=${village}`}
+                                            : `/centers/private?district=${district}&taluka=${taluka}&village=${village}`}
                                           className="flex justify-between text-blue-600 hover:bg-blue-50 px-3 py-2 rounded"
                                           onClick={closeAll}
                                         >
@@ -540,7 +568,7 @@ const Header = () => {
                                         <Link
                                           to={villageData.facilities.governmentHospital === 1
                                             ? `/center/${getSingleId('hospital', 'government')}`
-                                            : `/hospitals/government?district=${district}&taluk=${taluk}&village=${village}`}
+                                            : `/hospitals/government?district=${district}&taluka=${taluka}&village=${village}`}
                                           className="flex justify-between text-green-600 hover:bg-green-50 px-3 py-2 rounded"
                                           onClick={closeAll}
                                         >
@@ -552,7 +580,7 @@ const Header = () => {
                                         <Link
                                           to={villageData.facilities.privateHospital === 1
                                             ? `/center/${getSingleId('hospital', 'private')}`
-                                            : `/hospitals/private?district=${district}&taluk=${taluk}&village=${village}`}
+                                            : `/hospitals/private?district=${district}&taluka=${taluka}&village=${village}`}
                                           className="flex justify-between text-orange-600 hover:bg-orange-50 px-3 py-2 rounded"
                                           onClick={closeAll}
                                         >
@@ -570,7 +598,7 @@ const Header = () => {
                                       <Link
                                         to={villageData.facilities.psychiatrist === 1
                                           ? `/center/${getSingleId('psychiatrist')}`
-                                          : `/psychiatrists?district=${district}&taluk=${taluk}&village=${village}`}
+                                          : `/psychiatrists?district=${district}&taluka=${taluka}&village=${village}`}
                                         className="flex justify-between text-purple-600 hover:bg-purple-50 px-3 py-2 rounded"
                                         onClick={closeAll}
                                       >

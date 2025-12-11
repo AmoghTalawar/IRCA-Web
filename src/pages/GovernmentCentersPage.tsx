@@ -5,25 +5,37 @@ import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { ArrowLeft, Building, MapPin, Phone, Bed, Star } from 'lucide-react';
 import { filterCenters } from '../data/centers';
+import { filterCenters as filterCentersSupabase, FilterCriteria } from '../services/supabaseService';
 
 const GovernmentCentersPage = () => {
   const [searchParams] = useSearchParams();
   const [filteredCenters, setFilteredCenters] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const district = searchParams.get('district');
-    const taluk    = searchParams.get('taluk');
-    const village  = searchParams.get('village');
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const district = searchParams.get('district');
+        const taluka   = searchParams.get('taluka');
+        const village  = searchParams.get('village');
 
-    const results = filterCenters({
-      district: district || undefined,
-      taluk:    taluk    || undefined,
-      village:  village  || undefined,
-      serviceType: 'irca',
-      category:    'government'
-    });
+        const results = await filterCentersSupabase({
+          district: district || undefined,
+          taluka:   taluka   || undefined,
+          village:  village  || undefined,
+          serviceType: 'irca',
+          category:    'government'
+        });
 
-    setFilteredCenters(results);
+        setFilteredCenters(results);
+      } catch (error) {
+        console.error('Error fetching government centers from Supabase:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
   }, [searchParams]);
 
   return (
@@ -48,7 +60,7 @@ const GovernmentCentersPage = () => {
               <div className="mt-4">
                 <Badge className="bg-white/10 text-white border border-white/30">
                   Filtered by: {searchParams.get('district')}
-                  {searchParams.get('taluk') && ` > ${searchParams.get('taluk')}`}
+                  {searchParams.get('taluka') && ` > ${searchParams.get('taluka')}`}
                   {searchParams.get('village') && ` > ${searchParams.get('village')}`}
                 </Badge>
               </div>
@@ -60,6 +72,14 @@ const GovernmentCentersPage = () => {
       {/* Centers Grid */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="text-center">
+                <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary"></div>
+                <p className="mt-4 text-lg font-semibold text-primary">Loading centers...</p>
+              </div>
+            </div>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {filteredCenters.length === 0 ? (
               <div className="col-span-full text-center py-20">
@@ -126,6 +146,7 @@ const GovernmentCentersPage = () => {
               ))
             )}
           </div>
+          )}
         </div>
       </section>
     </div>

@@ -28,88 +28,36 @@ import {
   X
 } from 'lucide-react';
 import { getIrcaCenterById, IRCACenterDetails } from '../data/irca-centers-data';
+import { getIRCACenterDetails } from '../services/supabaseService';
 
 const IrcaCenterDetailPage = () => {
   const { id } = useParams<{ id: string }>();
-  const center = getIrcaCenterById(id || '');
+  const [center, setCenter] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState('overview');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // Images for different centers
-  const getCenterImages = (centerId: string) => {
-    switch (centerId) {
-      case 'irca_dharwad_maitri':
-        return [
-          '/src/images/irca-center/dh-maitri1.png',
-          '/src/images/irca-center/dh-maitri2.jpg',
-          '/src/images/irca-center/dh-maitri3.png',
-          '/src/images/irca-center/dh-maitri4.jpg',
-          '/src/images/irca-center/dh-maitri5.jpg'
-        ];
-      case 'irca_tumkur_achrd':
-        return [
-          '/src/images/irca-center/tum-achrd1.jpg',
-          '/src/images/irca-center/tum-achrd2.jpg',
-          '/src/images/irca-center/tum-achrd3.jpg',
-          '/src/images/irca-center/tum-achrd4.jpg'
-        ];
-      case 'irca_bellary_maitri':
-        return [
-          '/src/images/irca-center/bellari-maitri1.jpg',
-          '/src/images/irca-center/bellari-maitri2.jpg',
-          '/src/images/irca-center/bellari-maitri3.jpg',
-          '/src/images/irca-center/bellari-maitri4.jpg'
-        ];
-      case 'irca_davangere_bhuvaneshwari':
-        return [
-          '/src/images/irca-center/davan-bhuv1.jpg',
-          '/src/images/irca-center/davan-bhuv2.jpg',
-          '/src/images/irca-center/davan-bhuv3.jpg'
-        ];
-      case 'irca_davangere_shakti':
-        return [
-          '/src/images/irca-center/davan-shakti1.jpg',
-          '/src/images/irca-center/davan-shakti2.jpg',
-          '/src/images/irca-center/davan-shakti3.jpg',
-          '/src/images/irca-center/davan-shakti4.jpg'
-        ];
-      case 'irca_koppal_date':
-        return [
-          '/src/images/irca-center/kop-date1.jpg',
-          '/src/images/irca-center/kop-date2.jpg',
-          '/src/images/irca-center/kop-date3.jpg',
-          '/src/images/irca-center/kop-date4.jpg'
-        ];
-      case 'irca_mandya_dhwani':
-        return [
-          '/src/images/irca-center/mandya-dhwani1.jpg'
-        ];
-      case 'irca_mandya_river_valley':
-        return [
-          '/src/images/irca-center/mandya-dhwani1.jpg'
-        ];
-      case 'irca_mandya_akshaya':
-        return [
-          '/src/images/irca-center/mandya-dhwani1.jpg'
-        ];
-      case 'irca_chitradurga_date':
-        return [
-          '/src/images/irca-center/chitr-date1.jpg'
-        ];
-      case 'irca_koppal_surabee':
-        return [
-          '/src/images/irca-center/kop-sura1.jpg',
-          '/src/images/irca-center/kop-sura2.jpg',
-          '/src/images/irca-center/kop-sura3.jpg'
-        ];
-      default:
-        return [];
-    }
-  };
+  // Fetch center details from Supabase
+  useEffect(() => {
+    const fetchCenterDetails = async () => {
+      if (!id) return;
+      try {
+        setIsLoading(true);
+        const details = await getIRCACenterDetails(id);
+        setCenter(details);
+      } catch (error) {
+        console.error('Error fetching center details from Supabase:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchCenterDetails();
+  }, [id]);
 
-  const centerImages = getCenterImages(center?.id || '');
+  // Get images from center data (fetched from Supabase)
+  const centerImages = center?.images || [];
 
   // Auto-slide functionality
   useEffect(() => {
@@ -184,6 +132,17 @@ const IrcaCenterDetailPage = () => {
 
     return () => observer.disconnect();
   }, []);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary"></div>
+          <p className="mt-4 text-lg font-semibold text-primary">Loading center details...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!center) {
     return (
@@ -420,7 +379,7 @@ const IrcaCenterDetailPage = () => {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {center.services.map((service, index) => (
+                  {center.services.map((service: any, index: number) => (
                     <Card key={index} className="transition-all hover:shadow-md">
                       <CardHeader>
                         <CardTitle className="flex items-center text-lg">
@@ -496,7 +455,7 @@ const IrcaCenterDetailPage = () => {
 
                       {/* Thumbnail Navigation */}
                       <div className="flex justify-center space-x-2 mt-4">
-                        {centerImages.map((_, index) => (
+                        {centerImages.map((_: any, index: number) => (
                           <button
                             key={index}
                             onClick={() => goToImage(index)}
@@ -515,7 +474,7 @@ const IrcaCenterDetailPage = () => {
 
                     {/* Image Grid */}
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-8">
-                      {centerImages.map((image, index) => (
+                      {centerImages.map((image: any, index: number) => (
                         <div
                           key={index}
                           className="relative group cursor-pointer overflow-hidden rounded-lg shadow-md hover:shadow-lg transition-all duration-300"
@@ -566,7 +525,7 @@ const IrcaCenterDetailPage = () => {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {center.staff.map((staff, index) => (
+                  {center.staff.map((staff: any, index: number) => (
                     <Card key={index} className="transition-all hover:shadow-md">
                       <CardHeader className="text-center">
                         <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-3">
@@ -606,7 +565,7 @@ const IrcaCenterDetailPage = () => {
                         <Phone className="h-5 w-5 text-primary" />
                         <div>
                           <p className="font-medium">Phone Number</p>
-                          {center.phone.map((phone, index) => (
+                          {center.phone.map((phone: any, index: number) => (
                             <p key={index} className="text-muted-foreground">{phone}</p>
                           ))}
                         </div>

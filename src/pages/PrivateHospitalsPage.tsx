@@ -23,33 +23,46 @@ import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { ArrowLeft, Hospital, MapPin, Phone, Users, Star } from 'lucide-react';
 import { hospitals_private, filterCenters, FilterCriteria } from '../data/centers';
+import { filterCenters as filterCentersSupabase, FilterCriteria as SupabaseFilterCriteria } from '../services/supabaseService';
 
 const PrivateHospitalsPage = () => {
   const [searchParams] = useSearchParams();
-  const [filteredHospitals, setFilteredHospitals] = useState(hospitals_private);
+  const [filteredHospitals, setFilteredHospitals] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Extract URL parameters for filtering - check both query params and route params
   const district = searchParams.get('district') || window.location.pathname.split('/')[2];
-  const taluk = searchParams.get('taluk') || window.location.pathname.split('/')[4];
+  const taluka = searchParams.get('taluka') || window.location.pathname.split('/')[4];
   const village = searchParams.get('village') || window.location.pathname.split('/')[6];
 
   useEffect(() => {
-    // Apply contextual filtering based on URL parameters
-    if (district || taluk || village) {
-      const criteria: FilterCriteria = {
-        district: district || undefined,
-        taluk: taluk || undefined,
-        village: village || undefined,
-        serviceType: 'hospital',
-        category: 'private'
-      };
-      const filtered = filterCenters(criteria);
-      setFilteredHospitals(filtered);
-    } else {
-      // Show all private hospitals if no filters
-      setFilteredHospitals(hospitals_private);
-    }
-  }, [district, taluk, village]);
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        // Apply contextual filtering based on URL parameters
+        if (district || taluka || village) {
+          const criteria: SupabaseFilterCriteria = {
+            district: district || undefined,
+            taluka: taluka || undefined,
+            village: village || undefined,
+            serviceType: 'hospital',
+            category: 'private'
+          };
+          const filtered = await filterCentersSupabase(criteria);
+          setFilteredHospitals(filtered);
+        } else {
+          // Show all private hospitals if no filters
+          const allPrivateHospitals = await filterCentersSupabase({ serviceType: 'hospital', category: 'private' });
+          setFilteredHospitals(allPrivateHospitals);
+        }
+      } catch (error) {
+        console.error('Error fetching private hospitals from Supabase:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [district, taluka, village]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -87,6 +100,14 @@ const PrivateHospitalsPage = () => {
       {/* Hospitals Grid */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="text-center">
+                <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-warning"></div>
+                <p className="mt-4 text-lg font-semibold text-warning">Loading hospitals...</p>
+              </div>
+            </div>
+          ) : (
           <div className="space-y-8">
             {filteredHospitals.map((hospital, index) => (
               <Card key={hospital.id} className="hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden card-enter card-hover-lift card-parallax-bg" style={{ animationDelay: `${index * 0.1}s` }}>
@@ -158,6 +179,7 @@ const PrivateHospitalsPage = () => {
               </Card>
             ))}
           </div>
+          )}
         </div>
       </section>
     </div>

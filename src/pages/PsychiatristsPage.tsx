@@ -23,33 +23,46 @@ import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { ArrowLeft, User, MapPin, Phone, Award, Star } from 'lucide-react';
 import { psychiatrists, filterCenters, FilterCriteria } from '../data/centers';
+import { getAllPsychiatrists, filterCenters as filterCentersSupabase, FilterCriteria as SupabaseFilterCriteria } from '../services/supabaseService';
 
 const PsychiatristsPage = () => {
   const [searchParams] = useSearchParams();
-  const [filteredPsychiatrists, setFilteredPsychiatrists] = useState(psychiatrists);
+  const [filteredPsychiatrists, setFilteredPsychiatrists] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Extract URL parameters for filtering - check both query params and route params
   const district = searchParams.get('district') || window.location.pathname.split('/')[2];
-  const taluk = searchParams.get('taluk') || window.location.pathname.split('/')[4];
+  const taluka = searchParams.get('taluka') || window.location.pathname.split('/')[4];
   const village = searchParams.get('village') || window.location.pathname.split('/')[6];
 
   useEffect(() => {
-    // Apply contextual filtering based on URL parameters
-    if (district || taluk || village) {
-      const criteria: FilterCriteria = {
-        district: district || undefined,
-        taluk: taluk || undefined,
-        village: village || undefined,
-        serviceType: 'psychiatrist',
-        category: null
-      };
-      const filtered = filterCenters(criteria);
-      setFilteredPsychiatrists(filtered);
-    } else {
-      // Show all psychiatrists if no filters
-      setFilteredPsychiatrists(psychiatrists);
-    }
-  }, [district, taluk, village]);
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        // Apply contextual filtering based on URL parameters
+        if (district || taluka || village) {
+          const criteria: SupabaseFilterCriteria = {
+            district: district || undefined,
+            taluka: taluka || undefined,
+            village: village || undefined,
+            serviceType: 'psychiatrist',
+            category: undefined
+          };
+          const filtered = await filterCentersSupabase(criteria);
+          setFilteredPsychiatrists(filtered);
+        } else {
+          // Show all psychiatrists if no filters
+          const allPsych = await getAllPsychiatrists();
+          setFilteredPsychiatrists(allPsych);
+        }
+      } catch (error) {
+        console.error('Error fetching psychiatrists from Supabase:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [district, taluka, village]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -87,6 +100,14 @@ const PsychiatristsPage = () => {
       {/* Psychiatrists Grid */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="text-center">
+                <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-accent"></div>
+                <p className="mt-4 text-lg font-semibold text-accent">Loading psychiatrists...</p>
+              </div>
+            </div>
+          ) : (
           <div className="space-y-8">
             {filteredPsychiatrists.map((psychiatrist, index) => (
               <Card key={psychiatrist.id} className="hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden card-enter card-hover-lift card-parallax-bg" style={{ animationDelay: `${index * 0.1}s` }}>
@@ -156,6 +177,7 @@ const PsychiatristsPage = () => {
               </Card>
             ))}
           </div>
+          )}
         </div>
       </section>
     </div>

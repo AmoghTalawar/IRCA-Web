@@ -35,13 +35,13 @@ import {
   ChevronDown as ChevronDownIcon
 } from 'lucide-react';
 import {
-  ircas_government,
-  ircas_private,
-  hospitals_gov,
-  hospitals_private,
-  psychiatrists
-} from '../data/centers';
-import { getDistrictNames } from '../data/karnatakaData';
+  getGovernmentIRCACenters,
+  getPrivateIRCACenters,
+  getGovernmentHospitals,
+  getPrivateHospitals,
+  getAllPsychiatrists,
+  getDistrictNames
+} from '../services/supabaseService';
 import MapComponent from '../components/MapComponent';
 
 // Animation variants for staggered animations
@@ -289,6 +289,45 @@ const HomePage = () => {
   const [dropdownOpen, setDropdownOpen] = useState<string | null>(null);
   const [visibleCenters, setVisibleCenters] = useState<number>(6);
   const [scrollY, setScrollY] = useState(0);
+  
+  // Supabase data state
+  const [ircasGovernment, setIrcasGovernment] = useState<any[]>([]);
+  const [ircasPrivate, setIrcasPrivate] = useState<any[]>([]);
+  const [hospitalsGov, setHospitalsGov] = useState<any[]>([]);
+  const [hospitalsPrivate, setHospitalsPrivate] = useState<any[]>([]);
+  const [psychiatristsList, setPsychiatristsList] = useState<any[]>([]);
+  const [districtsList, setDistrictsList] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Fetch data from Supabase on mount
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const [govIRCAs, privIRCAs, govHospitals, privHospitals, psych, districts] = await Promise.all([
+          getGovernmentIRCACenters(),
+          getPrivateIRCACenters(),
+          getGovernmentHospitals(),
+          getPrivateHospitals(),
+          getAllPsychiatrists(),
+          getDistrictNames()
+        ]);
+        
+        setIrcasGovernment(govIRCAs);
+        setIrcasPrivate(privIRCAs);
+        setHospitalsGov(govHospitals);
+        setHospitalsPrivate(privHospitals);
+        setPsychiatristsList(psych);
+        setDistrictsList(districts);
+      } catch (error) {
+        console.error('Error fetching data from Supabase:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    fetchData();
+  }, []);
 
   // Parallax effect for video background
   useEffect(() => {
@@ -298,12 +337,12 @@ const HomePage = () => {
   }, []);
 
   const allFacilities = useMemo(() => [
-    ...ircas_government.map(center => ({ ...center, type: 'irca', category: 'government' })),
-    ...ircas_private.map(center => ({ ...center, type: 'irca', category: 'private' })),
-    ...hospitals_gov.map(hospital => ({ ...hospital, type: 'hospital', category: 'government' })),
-    ...hospitals_private.map(hospital => ({ ...hospital, type: 'hospital', category: 'private' })),
-    ...psychiatrists.map(psychiatrist => ({ ...psychiatrist, type: 'psychiatrist', category: null }))
-  ], []);
+    ...ircasGovernment.map((center: any) => ({ ...center, type: 'irca', category: 'government' })),
+    ...ircasPrivate.map((center: any) => ({ ...center, type: 'irca', category: 'private' })),
+    ...hospitalsGov.map((hospital: any) => ({ ...hospital, type: 'hospital', category: 'government' })),
+    ...hospitalsPrivate.map((hospital: any) => ({ ...hospital, type: 'hospital', category: 'private' })),
+    ...psychiatristsList.map((psychiatrist: any) => ({ ...psychiatrist, type: 'psychiatrist', category: null }))
+  ], [ircasGovernment, ircasPrivate, hospitalsGov, hospitalsPrivate, psychiatristsList]);
 
   const filteredAndSortedCenters = useMemo(() => {
     let filtered = allFacilities;
@@ -346,12 +385,11 @@ const HomePage = () => {
     return filtered;
   }, [searchTerm, selectedDistrict, sortBy, allFacilities]);
 
-  const districts = useMemo(() => getDistrictNames(), []);
   const stats = useMemo(() => ({
     centers: allFacilities.length,
     beds: allFacilities.reduce((total, center) => total + ((center as any).beds || 0), 0),
-    districts: districts.length,
-  }), [allFacilities, districts]);
+    districts: districtsList.length,
+  }), [allFacilities, districtsList]);
 
   const handleClickOutside = (e: React.MouseEvent) => {
     if (!(e.target as Element).closest('.dropdown-container')) {
@@ -361,6 +399,16 @@ const HomePage = () => {
 
   return (
     <div className="min-h-screen bg-background" onClick={handleClickOutside}>
+      {/* Loading State */}
+      {isLoading && (
+        <div className="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div className="text-center">
+            <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary"></div>
+            <p className="mt-4 text-lg font-semibold text-primary">Loading facilities...</p>
+          </div>
+        </div>
+      )}
+      
       {/* Hero Section with Video Background */}
       <section className="relative h-screen flex items-center justify-center overflow-hidden text-white">
         {/* Video Background */}
@@ -639,7 +687,7 @@ const HomePage = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Districts</SelectItem>
-                  {districts.map(district => (
+                  {districtsList.map((district: string) => (
                     <SelectItem key={district} value={district}>{district}</SelectItem>
                   ))}
                 </SelectContent>
