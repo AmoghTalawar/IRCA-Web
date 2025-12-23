@@ -31,12 +31,18 @@ import {
   Calendar,
   HelpCircle,
   MessageSquare,
-  ChevronDown
+  ChevronDown,
+  LogIn,
+  UserPlus,
+  User,
+  LogOut
 } from 'lucide-react';
 import { getCompleteGeographicData, filterCenters } from '../services/supabaseService';
 import { ircaTalukCenters, ircaCenterIdMap } from '../data/centers';
 import { ircaNavigation } from '../utils/irca-details-handler';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { UserProfileDropdown } from './UserProfileDropdown';
 
 // Helper function to check if village has facilities
 const hasFacilities = (village: any): boolean => {
@@ -50,6 +56,7 @@ const hasFacilities = (village: any): boolean => {
 };
 
 const Header = () => {
+  // Always call hooks at the top level - this is critical for React
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [ircaDropdownOpen, setIrcaDropdownOpen] = useState(false);
@@ -59,6 +66,17 @@ const Header = () => {
   const [hoveredIrcaTaluk, setHoveredIrcaTaluk] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  
+  // Get auth context - this should always be called within AuthProvider
+  let authContext;
+  try {
+    authContext = useAuth();
+  } catch (error) {
+    console.warn('useAuth called outside AuthProvider context:', error);
+    authContext = { user: null, logout: async () => {} };
+  }
+  
+  const { user, logout } = authContext;
   
   // Supabase data state
   const [karnatakaDistricts, setKarnatakaDistricts] = useState<any[]>([]);
@@ -237,6 +255,12 @@ const Header = () => {
     { name: 'Events', href: '/events', icon: Calendar },
     { name: 'Avoidance', href: '/avoidance', icon: HelpCircle },
     { name: 'Contact', href: '/feedback', icon: MessageSquare },
+  ];
+
+  // Authentication navigation (will be shown based on auth state)
+  const authNavigation = [
+    { name: 'Login', href: '/login', icon: LogIn },
+    { name: 'Register', href: '/register', icon: UserPlus },
   ];
 
   return (
@@ -634,6 +658,41 @@ const Header = () => {
             })}
           </nav>
 
+          {/* Authentication Navigation */}
+          <div className="hidden lg:flex items-center space-x-2 ml-4">
+            {user ? (
+              <Link
+                to="/profile"
+                className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
+                  location.pathname === '/profile'
+                    ? 'text-primary bg-primary/10'
+                    : 'hover:text-primary hover:bg-primary/5'
+                }`}
+              >
+                <User className="h-4 w-4" />
+                <span>My Profile</span>
+              </Link>
+            ) : (
+              authNavigation.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.name}
+                    to={item.href}
+                    className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
+                      location.pathname === item.href
+                        ? 'text-primary bg-primary/10'
+                        : 'hover:text-primary hover:bg-primary/5'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{item.name}</span>
+                  </Link>
+                );
+              })
+            )}
+          </div>
+
           {/* Emergency & Mobile */}
           <div className="hidden xl:flex items-center space-x-4 ml-4">
             <div className="flex items-center space-x-2 px-4 py-2 bg-warning/10 rounded-lg">
@@ -687,6 +746,52 @@ const Header = () => {
                 </Link>
               );
             })}
+
+            {/* Mobile Auth Navigation */}
+            {user ? (
+              <div className="px-2 pt-2 pb-3 space-y-1 border-t mt-2">
+                <Link
+                  to="/profile"
+                  className="flex items-center px-3 py-2 rounded-md text-base font-medium text-muted-foreground hover:bg-primary/5"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <User className="h-5 w-5 mr-2" />
+                  My Profile
+                </Link>
+                <button
+                  onClick={async () => {
+                    try {
+                      await logout();
+                      setIsMobileMenuOpen(false);
+                      navigate('/');
+                    } catch (err) {
+                      console.error('Logout error:', err);
+                    }
+                  }}
+                  className="flex items-center px-3 py-2 rounded-md text-base font-medium text-destructive hover:bg-destructive/10 w-full text-left"
+                >
+                  <LogOut className="h-5 w-5 mr-2" />
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <div className="px-2 pt-2 pb-3 space-y-1 border-t mt-2">
+                {authNavigation.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.name}
+                      to={item.href}
+                      className="flex items-center px-3 py-2 rounded-md text-base font-medium text-muted-foreground hover:bg-primary/5"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <Icon className="h-5 w-5 mr-2" />
+                      {item.name}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>

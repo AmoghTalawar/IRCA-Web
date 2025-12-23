@@ -16,6 +16,11 @@ import EventsPage from './pages/EventsPage';
 import FeedbackPage from './pages/FeedbackPage';
 import FAQPage from './pages/FAQPage';
 import Avoidance from './pages/Avoidance';
+import { AuthProvider } from './context/AuthContext';
+import { ProfilePage } from './pages/ProfilePage';
+import TrackerPage from './pages/TrackerPage';
+import RegisterPage from './pages/RegisterPage';
+import LoginPage from './pages/LoginPage';
 // Scroll to top component
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -30,10 +35,11 @@ function ScrollToTop() {
 function App() {
   return (
     <Router>
-      <ScrollToTop />
-      <div className="min-h-screen bg-background">
-        <Header />
-        <main>
+      <AuthProvider>
+        <ScrollToTop />
+        <div className="min-h-screen bg-background">
+          <Header />
+          <main>
           <Routes>
             <Route path="/" element={<HomePage />} />
 
@@ -54,16 +60,23 @@ function App() {
             <Route path="/hospitals/private" element={<PrivateHospitalsPage />} />
             <Route path="/psychiatrists" element={<PsychiatristsPage />} />
 
+            {/* Authentication pages */}
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/login" element={<LoginPage />} />
+
             {/* Other pages */}
             <Route path="/events" element={<EventsPage />} />
             <Route path="/feedback" element={<FeedbackPage />} />
             <Route path="/avoidance" element={<Avoidance />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/tracker" element={<TrackerPage />} />
           </Routes>
         </main>
         <Footer />
         <FloatingWhatsAppButton />
         <ScrollToTopButton />
       </div>
+      </AuthProvider>
     </Router>
   );
 }
