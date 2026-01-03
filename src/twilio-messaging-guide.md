@@ -2,8 +2,8 @@
 
 ## What You Shared (Verify API)
 ```javascript
-const accountSid = 'AC10b9328111beb635a34ac8ffd1162277';
-const authToken = 'a437b5954547d18d76fce69111ad4f25';
+const accountSid = 'ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
+const authToken = 'your_auth_token_here';
 const client = require('twilio')(accountSid, authToken);
 
 client.verify.v2.services("VAd59c470a9fc3c5d04b586fcc0539e2bd")
@@ -38,8 +38,8 @@ This requires the **Messaging API**, not the Verify API.
 
 ### Option 1: Direct API Call (Current Implementation)
 ```javascript
-const accountSid = 'AC10b9328111beb635a34ac8ffd1162277';
-const authToken = 'a437b5954547d18d76fce69111ad4f25';
+const accountSid = 'ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
+const authToken = 'your_auth_token_here';
 const client = require('twilio')(accountSid, authToken);
 
 // Send SMS message
@@ -72,8 +72,8 @@ client.messages.create({
 
 ### Step 2: Configure Environment
 ```env
-VITE_TWILIO_ACCOUNT_SID=AC10b9328111beb635a34ac8ffd1162277
-VITE_TWILIO_AUTH_TOKEN=a437b5954547d18d76fce69111ad4f25
+VITE_TWILIO_ACCOUNT_SID=ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+VITE_TWILIO_AUTH_TOKEN=your_auth_token_here
 VITE_TWILIO_PHONE_NUMBER=+1234567890
 ```
 

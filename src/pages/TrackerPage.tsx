@@ -351,8 +351,8 @@ export const TrackerPage: React.FC = () => {
       const message = `User has reported the following relapse triggers: ${selectedTriggers.join(', ')}`;
       
       // Get Twilio credentials from environment variables
-      const twilioAccountSid = import.meta.env.VITE_TWILIO_ACCOUNT_SID || 'AC10b9328111beb635a34ac8ffd1162277';
-      const twilioAuthToken = import.meta.env.VITE_TWILIO_AUTH_TOKEN || 'a437b5954547d18d76fce69111ad4f25';
+      const twilioAccountSid = import.meta.env.VITE_TWILIO_ACCOUNT_SID || 'ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
+      const twilioAuthToken = import.meta.env.VITE_TWILIO_AUTH_TOKEN || 'your_auth_token_here';
       const twilioPhoneNumber = import.meta.env.VITE_TWILIO_PHONE_NUMBER;
       
       // Check if Twilio phone number is configured

@@ -24,8 +24,8 @@ class SMSService {
   constructor() {
     // Initialize with your configured Twilio credentials
     this.config = {
-      accountSid: import.meta.env.VITE_TWILIO_ACCOUNT_SID || 'AC10b9328111beb635a34ac8ffd1162277',
-      authToken: import.meta.env.VITE_TWILIO_AUTH_TOKEN || 'a437b5954547d18d76fce69111ad4f25',
+      accountSid: import.meta.env.VITE_TWILIO_ACCOUNT_SID || 'ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
+      authToken: import.meta.env.VITE_TWILIO_AUTH_TOKEN || 'your_auth_token_here',
       phoneNumber: import.meta.env.VITE_TWILIO_PHONE_NUMBER || '',
       adminNumber: '+919731250288'
     };

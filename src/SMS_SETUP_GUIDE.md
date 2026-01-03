@@ -2,8 +2,8 @@
 
 ## Your Configuration
 - **Admin Phone Number**: +919731250288 ✅
-- **Twilio Account SID**: AC10b9328111beb635a34ac8ffd1162277 ✅
-- **Twilio Auth Token**: a437b5954547d18d76fce69111ad4f25 ✅
+- **Twilio Account SID**: ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX ✅
+- **Twilio Auth Token**: your_auth_token_here ✅
 - **Twilio Phone Number**: ⚠️ **NEEDED** (Purchase from Twilio)
 
 ## Quick Setup Steps
