@@ -9,29 +9,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import {
   Search,
   MapPin,
-  Phone,
-  Heart,
-  Users,
-  Clock,
   Star,
   Bed,
-  Navigation,
   Filter,
   ArrowRight,
-  Map,
-  Calendar,
-  ChevronDown,
   Building,
   Hospital,
   User,
   Sparkles,
-  Zap,
   Shield,
-  Award,
-  CheckCircle,
-  Globe,
   Target,
-  MessageSquare,
+  Award,
   ChevronDown as ChevronDownIcon
 } from 'lucide-react';
 import {
@@ -40,86 +28,67 @@ import {
   getGovernmentHospitals,
   getPrivateHospitals,
   getAllPsychiatrists,
-  getDistrictNames
+  getDistrictNames,
+  getDynamicIRCAMapping
 } from '../services/supabaseService';
 import MapComponent from '../components/MapComponent';
 
-// Animation variants for staggered animations
+// Animation variants
+const fadeIn: Variants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1 }
+};
+
+// Fade in up animation
+const fadeInUp: Variants = {
+  hidden: { opacity: 0, y: 60 },
+  visible: { 
+    opacity: 1, 
+    y: 0,
+    transition: {
+      duration: 0.6,
+      ease: "easeOut"
+    }
+  }
+};
+
+// Scale in animation
+const scaleIn: Variants = {
+  hidden: { opacity: 0, scale: 0.8 },
+  visible: { 
+    opacity: 1, 
+    scale: 1,
+    transition: {
+      duration: 0.5,
+      ease: "easeOut"
+    }
+  }
+};
+
+// Container variants for staggered animations
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.1,
-      delayChildren: 0.2
+      staggerChildren: 0.1
     }
   }
 };
 
-const cardVariants: Variants = {
-  hidden: {
-    opacity: 0,
-    y: 20,
-    scale: 0.95
-  },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: {
-      duration: 0.4,
-      ease: [0.25, 0.46, 0.45, 0.94]
-    }
-  },
-  hover: {
-    scale: 1.02,
-    y: -5,
-    transition: {
-      duration: 0.2,
-      ease: [0.25, 0.46, 0.45, 0.94]
-    }
-  }
-};
-
-const fadeInUp: Variants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.6,
-      ease: [0.25, 0.46, 0.45, 0.94]
-    }
-  }
-};
-
-const scaleIn: Variants = {
-  hidden: { opacity: 0, scale: 0.8 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    transition: {
-      duration: 0.5,
-      ease: [0.25, 0.46, 0.45, 0.94]
-    }
-  }
-};
-
-// Reusable animated card component
-const AnimatedCard = ({ children, className = "", delay = 0, hover = true }: {
+// Animated card component
+const AnimatedCard = ({ children, delay = 0, className = "" }: {
   children: React.ReactNode;
-  className?: string;
   delay?: number;
-  hover?: boolean;
+  className?: string;
 }) => {
   return (
     <motion.div
-      variants={cardVariants}
+      variants={fadeInUp}
       initial="hidden"
       whileInView="visible"
-      whileHover={hover ? "hover" : undefined}
-      viewport={{ once: true, margin: "-100px" }}
-      custom={delay}
+      viewport={{ once: true }}
+      transition={{ delay }}
       className={className}
     >
       {children}
@@ -127,158 +96,160 @@ const AnimatedCard = ({ children, className = "", delay = 0, hover = true }: {
   );
 };
 
-// Enhanced stats card component
-const StatsCard = ({ icon: Icon, title, value, subtitle, color, delay }: {
-  icon: any;
-  title: string;
-  value: string | number;
-  subtitle: string;
-  color: string;
-  delay: number;
+// Simple card component
+const CardWrapper = ({ children, className = "" }: {
+  children: React.ReactNode;
+  className?: string;
 }) => {
   return (
-    <AnimatedCard delay={delay} className="group">
-      <motion.div 
-        className={`bg-white/10 rounded-xl p-8 text-center border border-white/20 hover:bg-white/15 transition-all duration-300 backdrop-blur-sm relative overflow-hidden`}
-        whileHover={{ scale: 1.05 }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-        <div className="relative z-10">
-          <div className={`w-12 h-12 mx-auto mb-4 rounded-lg flex items-center justify-center ${color} group-hover:scale-110 transition-transform duration-300`}>
-            <Icon className="h-6 w-6 text-white" />
-          </div>
-          <div className="text-4xl font-bold mb-3 text-white group-hover:scale-110 transition-transform duration-300">
-            {value}
-          </div>
-          <div className="text-white/80 font-medium text-sm">{subtitle}</div>
-        </div>
-      </motion.div>
-    </AnimatedCard>
+    <motion.div
+      variants={fadeIn}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true }}
+      className={className}
+    >
+      {children}
+    </motion.div>
   );
 };
 
-// Enhanced facility card component with improved layout and accessibility
-const FacilityCard = ({ center, index }: { center: any; index: number }) => {
+// Stats card component
+const StatsCard = ({ icon: Icon, value, subtitle, color }: {
+  icon: any;
+  value: string | number;
+  subtitle: string;
+  color: string;
+}) => {
+  return (
+    <CardWrapper>
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:shadow-2xl transition-all duration-300 hover:scale-105 relative overflow-hidden group">
+        {/* Glow effect overlay */}
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+        <div className="flex items-center relative z-10">
+          <div className={`p-3 rounded-lg ${color} mr-4 shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-110 flex items-center justify-center`}>
+            <Icon className="h-6 w-6 text-white" />
+          </div>
+          <div>
+            <p className="text-2xl font-bold text-gray-800 group-hover:text-primary transition-colors duration-300">{value}</p>
+            <p className="text-sm text-gray-600 group-hover:text-gray-700 transition-colors duration-300">{subtitle}</p>
+          </div>
+        </div>
+        {/* Animated glow border */}
+        <div className="absolute inset-0 rounded-lg border-2 border-transparent bg-gradient-to-r from-blue-400/20 via-purple-400/20 to-pink-400/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+      </div>
+    </CardWrapper>
+  );
+};
+
+// Facility card component with clean, professional design
+const FacilityCard = ({ center, ircaCenterMapping }: { center: any; ircaCenterMapping: { [key: string]: string } }) => {
   const getTypeIcon = () => {
     switch (center.type) {
-      case 'irca': return <Building className="h-5 w-5" />;
-      case 'hospital': return <Hospital className="h-5 w-5" />;
-      case 'psychiatrist': return <User className="h-5 w-5" />;
-      default: return <MapPin className="h-5 w-5" />;
+      case 'irca': return <Building className="h-4 w-4" />;
+      case 'hospital': return <Hospital className="h-4 w-4" />;
+      case 'psychiatrist': return <User className="h-4 w-4" />;
+      default: return <MapPin className="h-4 w-4" />;
     }
   };
 
   const getTypeColor = () => {
     switch (center.type) {
-      case 'irca': return 'bg-blue-100 text-blue-800 group-hover:bg-blue-600 group-hover:text-white';
-      case 'hospital': return 'bg-green-100 text-green-800 group-hover:bg-green-600 group-hover:text-white';
-      case 'psychiatrist': return 'bg-purple-100 text-purple-800 group-hover:bg-purple-600 group-hover:text-white';
-      default: return 'bg-gray-100 text-gray-800 group-hover:bg-gray-600 group-hover:text-white';
+      case 'irca': return 'bg-slate-100 text-slate-700 border border-slate-200';
+      case 'hospital': return 'bg-blue-50 text-blue-700 border border-blue-200';
+      case 'psychiatrist': return 'bg-purple-50 text-purple-700 border border-purple-200';
+      default: return 'bg-gray-50 text-gray-700 border border-gray-200';
     }
   };
 
-  const getCategoryColor = () => {
-    return 'bg-gray-100 text-gray-700 group-hover:bg-white/20 group-hover:text-white';
+  const getButtonColor = () => {
+    switch (center.type) {
+      case 'irca': return 'bg-slate-600 hover:bg-slate-700 text-white border-slate-600';
+      case 'hospital': return 'bg-blue-600 hover:bg-blue-700 text-white border-blue-600';
+      case 'psychiatrist': return 'bg-purple-600 hover:bg-purple-700 text-white border-purple-600';
+      default: return 'bg-gray-600 hover:bg-gray-700 text-white border-gray-600';
+    }
   };
 
   return (
-    <AnimatedCard delay={index * 0.1} className="group">
-      <div className="flex flex-col justify-between min-h-[420px] p-6 bg-white rounded-2xl shadow-sm hover:shadow-2xl hover:bg-gradient-to-br hover:from-blue-50 hover:to-blue-100/50 hover:scale-105 transition-all duration-300 border border-gray-100 hover:border-blue-200 cursor-pointer relative overflow-hidden">
-        {/* Subtle background animation layer */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-        
-        {/* Floating particles animation */}
-        <motion.div
-          className="absolute -top-2 -right-2 w-16 h-16 bg-gradient-to-br from-blue-400/20 to-blue-600/20 rounded-full blur-xl"
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.3, 0.6, 0.3],
-          }}
-          transition={{
-            duration: 3,
-            repeat: Infinity,
-            ease: "easeInOut",
-            delay: index * 0.2
-          }}
-        />
-        
-        <div className="relative z-10">
-          {/* Header Section - Center Name and Location */}
-          <div className="mb-4">
-            <h3 className="text-xl font-bold text-gray-900 line-clamp-2 group-hover:text-blue-700 transition-colors duration-300 mb-2">
-              {(center as any).name || (center as any).hospital || (center as any).city}
-            </h3>
-            <div className="flex items-center text-base text-gray-600 group-hover:text-blue-600 transition-colors duration-300">
-              <MapPin className="h-5 w-5 mr-2 text-primary group-hover:text-blue-600" />
-              <span className="font-semibold">
-                {(center as any).district || ((center as any).city?.split(',')[0].trim())}
-              </span>
+    <CardWrapper>
+      <div className="flex flex-col h-full bg-white border-2 border-gray-200 rounded-2xl shadow-sm overflow-hidden hover:shadow-lg hover:border-gray-300 transition-all duration-300 hover:-translate-y-0.5 group">
+        {/* Header */}
+        <div className="relative p-6 border-b border-gray-50">
+          {/* Subtle accent line */}
+          <div className={`absolute top-0 left-6 right-6 h-0.5 ${center.type === 'irca' ? 'bg-slate-200' : center.type === 'hospital' ? 'bg-blue-100' : center.type === 'psychiatrist' ? 'bg-purple-100' : 'bg-gray-200'}`}></div>
+          
+          <div className="flex justify-between items-start">
+            <div className="flex-1 pr-4">
+              <h3 className="text-xl font-semibold text-gray-900 mb-2 group-hover:text-slate-600 transition-colors duration-300">
+                {(center as any).name || (center as any).hospital || (center as any).city}
+              </h3>
+              <div className="flex items-center text-sm text-gray-500">
+                <MapPin className="h-4 w-4 mr-2 text-slate-400" />
+                <span>{(center as any).district || ((center as any).city?.split(',')[0].trim())}</span>
+              </div>
+            </div>
+            <div className={`px-3 py-1.5 rounded-full text-xs font-medium ${getTypeColor()}`}>
+              {center.type === 'irca' ? 'IRCA' : center.type.charAt(0).toUpperCase() + center.type.slice(1)}
             </div>
           </div>
-
-          {/* Tags Section */}
-          <div className="flex flex-wrap gap-2 mb-4">
-            <Badge className={`text-sm font-semibold px-3 py-1 rounded-full transition-all duration-300 ${getTypeColor()}`}>
-              {getTypeIcon()}
-              <span className="ml-2">
-                {center.type === 'irca' ? 'IRCA Center' : center.type === 'hospital' ? 'Hospital' : 'Psychiatrist'}
-              </span>
-            </Badge>
-            {center.category && (
-              <Badge className={`text-sm font-semibold px-3 py-1 rounded-full transition-all duration-300 ${getCategoryColor()}`}>
+          
+          {center.category && (
+            <div className="mt-3">
+              <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${center.category === 'government' ? 'bg-slate-50 text-slate-600 border border-slate-200' : 'bg-purple-50 text-purple-600 border border-purple-200'}`}>
                 {center.category === 'government' ? 'Government' : 'Private'}
-              </Badge>
-            )}
-            {(center as any).verified && (
-              <Badge className="bg-green-500 text-white text-sm font-bold px-3 py-1 rounded-full">
-                <CheckCircle className="h-4 w-4 mr-1" />
-                Verified
-              </Badge>
-            )}
-          </div>
+              </span>
+            </div>
+          )}
+        </div>
 
-          {/* Description */}
-          <p className="text-base text-gray-600 line-clamp-2 leading-relaxed mb-4 group-hover:text-gray-700 transition-colors duration-300">
-            {(center as any).address || (center as any).details || (center as any).affiliation}
+        {/* Body */}
+        <div className="p-6 flex-grow">
+          <p className="text-sm text-gray-600 mb-6 line-clamp-3 leading-relaxed">
+            {(center as any).address || (center as any).details || (center as any).affiliation || 'No description available'}
           </p>
-        </div>
-
-        {/* Stats Section */}
-        <div className="flex justify-between items-center text-sm mb-4 bg-gradient-to-r from-gray-50 to-gray-100/70 rounded-xl p-4 border border-gray-100 group-hover:from-blue-50 group-hover:to-blue-100/50 group-hover:border-blue-200 transition-all duration-300">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-primary/10 rounded-lg group-hover:bg-blue-500 group-hover:scale-110 transition-all duration-300">
-              <Bed className="h-5 w-5 text-primary group-hover:text-white" />
+          
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex items-center p-3 rounded-xl bg-gray-50 border border-gray-100">
+              <div className="p-2 bg-slate-100 rounded-lg mr-3">
+                <Bed className="h-4 w-4 text-slate-600" />
+              </div>
+              <div>
+                <p className="text-xs text-gray-500 font-medium">Capacity</p>
+                <p className="text-sm font-semibold text-gray-900">{(center as any).beds || 'N/A'}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-xs text-gray-500 font-semibold uppercase tracking-wide">Capacity</p>
-              <p className="text-lg font-bold text-primary group-hover:text-blue-700">{(center as any).beds || 'N/A'}</p>
+            <div className="flex items-center p-3 rounded-xl bg-gray-50 border border-gray-100">
+              <div className="p-2 bg-amber-50 rounded-lg mr-3">
+                <Star className="h-4 w-4 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-xs text-gray-500 font-medium">Rating</p>
+                <p className="text-sm font-semibold text-gray-900">4.8/5</p>
+              </div>
             </div>
           </div>
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-amber-100 rounded-lg group-hover:bg-amber-500 group-hover:scale-110 transition-all duration-300">
-              <Star className="h-5 w-5 text-amber-600 group-hover:text-white" />
-            </div>
-            <div>
-              <p className="text-xs text-gray-500 font-semibold uppercase tracking-wide">Rating</p>
-              <p className="text-lg font-bold text-amber-600 group-hover:text-amber-700">4.8/5</p>
-            </div>
-          </div>
         </div>
 
-        {/* Action Button */}
-        <Button
-          asChild
-          className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold py-4 px-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 text-lg group-hover:scale-105"
-          aria-label={`View details for ${(center as any).name || (center as any).hospital || (center as any).city}`}
-        >
-          <Link to={`/center/${center.id}`} className="flex items-center justify-center">
-            <Sparkles className="mr-3 h-5 w-5" />
-            View Details
-            <ArrowRight className="ml-3 h-5 w-5" />
-          </Link>
-        </Button>
+        {/* Footer */}
+        <div className="px-6 py-4 bg-gray-50 border-t border-gray-100">
+          <Button
+            asChild
+            className={`w-full ${getButtonColor()} border font-medium shadow-sm hover:shadow-md transition-all duration-300 hover:scale-[1.02] group`}
+            aria-label={`View details for ${(center as any).name || (center as any).hospital || (center as any).city}`}
+          >
+            <Link to={
+              (center as any).type === 'irca' 
+                ? `/irca-center/${ircaCenterMapping[(center as any).name] || (center as any).id}`
+                : `/center/${center.id}`
+            } className="flex items-center justify-center text-sm">
+              View Details
+              <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-300" />
+            </Link>
+          </Button>
+        </div>
       </div>
-    </AnimatedCard>
+    </CardWrapper>
   );
 };
 
@@ -297,6 +268,7 @@ const HomePage = () => {
   const [hospitalsPrivate, setHospitalsPrivate] = useState<any[]>([]);
   const [psychiatristsList, setPsychiatristsList] = useState<any[]>([]);
   const [districtsList, setDistrictsList] = useState<string[]>([]);
+  const [ircaCenterMapping, setIrcaCenterMapping] = useState<{ [key: string]: string }>({});
   const [isLoading, setIsLoading] = useState(true);
 
   // Fetch data from Supabase on mount
@@ -304,13 +276,14 @@ const HomePage = () => {
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        const [govIRCAs, privIRCAs, govHospitals, privHospitals, psych, districts] = await Promise.all([
+        const [govIRCAs, privIRCAs, govHospitals, privHospitals, psych, districts, ircaMapping] = await Promise.all([
           getGovernmentIRCACenters(),
           getPrivateIRCACenters(),
           getGovernmentHospitals(),
           getPrivateHospitals(),
           getAllPsychiatrists(),
-          getDistrictNames()
+          getDistrictNames(),
+          getDynamicIRCAMapping()
         ]);
         
         setIrcasGovernment(govIRCAs);
@@ -319,6 +292,7 @@ const HomePage = () => {
         setHospitalsPrivate(privHospitals);
         setPsychiatristsList(psych);
         setDistrictsList(districts);
+        setIrcaCenterMapping(ircaMapping);
       } catch (error) {
         console.error('Error fetching data from Supabase:', error);
       } finally {
@@ -430,11 +404,16 @@ const HomePage = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <motion.div
               className="space-y-8"
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5 }}
             >
-              <motion.div variants={fadeInUp} className="space-y-6">
+              <motion.div 
+                className="space-y-6"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+              >
                 <motion.div
                   className="inline-block"
                   whileHover={{ scale: 1.05 }}
@@ -477,45 +456,26 @@ const HomePage = () => {
               </motion.div>
             </motion.div>
 
-            <motion.div
-              className="grid grid-cols-2 gap-6"
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
-            >
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
               <StatsCard
                 icon={Building}
-                title="Active Centers"
                 value={stats.centers}
-                subtitle="Healthcare Facilities"
-                color="bg-gradient-to-br from-blue-500 to-blue-600"
-                delay={0.1}
+                subtitle="Total Facilities"
+                color="bg-blue-500"
               />
               <StatsCard
                 icon={Bed}
-                title="Treatment Beds"
-                value={`${stats.beds}+`}
-                subtitle="Available Capacity"
-                color="bg-gradient-to-br from-green-500 to-green-600"
-                delay={0.2}
+                value={stats.beds.toLocaleString()}
+                subtitle="Available Nationwide"
+                color="bg-green-500"
               />
               <StatsCard
-                icon={Map}
-                title="Districts"
+                icon={MapPin}
                 value={stats.districts}
-                subtitle="Covered Regions"
-                color="bg-gradient-to-br from-amber-500 to-amber-600"
-                delay={0.3}
+                subtitle="Covered Areas"
+                color="bg-purple-500"
               />
-              <StatsCard
-                icon={Clock}
-                title="Support"
-                value="24/7"
-                subtitle="Always Available"
-                color="bg-gradient-to-br from-purple-500 to-purple-600"
-                delay={0.4}
-              />
-            </motion.div>
+            </div>
           </div>
         </div>
 
@@ -729,112 +689,8 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Centers Grid with Enhanced Section Design */}
-      <section className="py-20 bg-gradient-to-b from-white to-gray-50 border-b border-border relative overflow-hidden">
-        {/* Background Animation Layer - Left Side */}
-        <div className="absolute inset-0 pointer-events-none">
-          {/* Floating Medical Icons */}
-          <motion.div
-            className="absolute top-20 left-10 w-24 h-24 opacity-10"
-            animate={{
-              y: [0, -20, 0],
-              rotate: [0, 180, 360],
-              scale: [1, 1.1, 1]
-            }}
-            transition={{
-              duration: 8,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-          >
-            <Building className="w-full h-full text-blue-600" />
-          </motion.div>
-          
-          <motion.div
-            className="absolute top-1/2 left-5 w-16 h-16 opacity-8"
-            animate={{
-              y: [0, 15, 0],
-              x: [0, 10, 0],
-              scale: [1, 1.2, 1]
-            }}
-            transition={{
-              duration: 6,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: 1
-            }}
-          >
-            <Heart className="w-full h-full text-red-500" />
-          </motion.div>
-          
-          <motion.div
-            className="absolute bottom-20 left-8 w-20 h-20 opacity-12"
-            animate={{
-              y: [0, -15, 0],
-              rotate: [0, -180, -360],
-              scale: [1, 0.9, 1]
-            }}
-            transition={{
-              duration: 7,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: 2
-            }}
-          >
-            <Award className="w-full h-full text-green-600" />
-          </motion.div>
-
-          {/* Gradient Waves - Right Side */}
-          <motion.div
-            className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-blue-400/10 to-blue-600/10 rounded-full mix-blend-multiply filter blur-3xl"
-            animate={{
-              scale: [1, 1.2, 1],
-              opacity: [0.3, 0.6, 0.3]
-            }}
-            transition={{
-              duration: 8,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-          />
-          
-          <motion.div
-            className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-br from-green-400/10 to-green-600/10 rounded-full mix-blend-multiply filter blur-3xl"
-            animate={{
-              scale: [1.2, 1, 1.2],
-              opacity: [0.2, 0.5, 0.2]
-            }}
-            transition={{
-              duration: 10,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: 2
-            }}
-          />
-
-          {/* Subtle Particle Animation */}
-          {Array.from({ length: 12 }, (_, i) => (
-            <motion.div
-              key={i}
-              className="absolute w-2 h-2 bg-primary/20 rounded-full"
-              style={{
-                top: `${Math.random() * 100}%`,
-                left: `${Math.random() * 100}%`,
-              }}
-              animate={{
-                y: [0, -30, 0],
-                opacity: [0.2, 0.8, 0.2],
-                scale: [1, 1.5, 1]
-              }}
-              transition={{
-                duration: 4 + Math.random() * 4,
-                repeat: Infinity,
-                ease: "easeInOut",
-                delay: Math.random() * 4
-              }}
-            />
-          ))}
-        </div>
+      {/* Centers Grid with Professional Design */}
+      <section className="py-20 bg-gradient-to-b from-white to-gray-50 border-b border-border">
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <motion.div
@@ -890,17 +746,11 @@ const HomePage = () => {
               </p>
             </motion.div>
           ) : (
-            <motion.div
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 xl:gap-10"
-              variants={containerVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-100px" }}
-            >
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredAndSortedCenters.slice(0, visibleCenters).map((center, index) => (
-                <FacilityCard key={center.id} center={center} index={index} />
+                <FacilityCard key={`${center.id}-${index}`} center={center} ircaCenterMapping={ircaCenterMapping} />
               ))}
-            </motion.div>
+            </div>
           )}
           
           {filteredAndSortedCenters.length > visibleCenters && (
@@ -917,7 +767,7 @@ const HomePage = () => {
                 size="lg"
                 aria-label="Load more healthcare facilities"
               >
-                <Zap className="mr-4 h-6 w-6 group-hover:animate-pulse" />
+                <Sparkles className="mr-4 h-6 w-6 group-hover:animate-pulse" />
                 View More Healthcare Facilities
                 <ArrowRight className="ml-4 h-6 w-6 group-hover:translate-x-1 transition-transform duration-300" />
               </Button>
@@ -926,8 +776,8 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Testimonials Carousel Section */}
-      <section className="py-20 bg-gradient-to-b from-white to-background border-b border-border">
+      {/* Testimonials Section - Can be added later with real data from database */}
+      {/* <section className="py-20 bg-gradient-to-b from-white to-background border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             className="text-center mb-16"
@@ -955,102 +805,18 @@ const HomePage = () => {
           </motion.div>
 
           <motion.div
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+            className="text-center py-20"
             variants={containerVariants}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
           >
-            {[
-              {
-                name: "Ravi Kumar",
-                recovery: "3 years sober",
-                quote: "The compassionate care and evidence-based treatment at the IRCA center gave me a second chance at life. The staff became like family to me.",
-                location: "Bengaluru Urban",
-                avatar: "RK"
-              },
-              {
-                name: "Priya Sharma",
-                recovery: "18 months clean",
-                quote: "I was skeptical at first, but the comprehensive approach combining medical treatment with counseling helped me address both physical and emotional aspects of addiction.",
-                location: "Mysuru",
-                avatar: "PS"
-              },
-              {
-                name: "Anonymous",
-                recovery: "5 years in recovery",
-                quote: "The aftercare support and community connections I built through the IRCA program have been crucial to maintaining my sobriety. I'm grateful every day.",
-                location: "Dakshina Kannada",
-                avatar: "A"
-              }
-            ].map((testimonial, index) => (
-              <AnimatedCard key={index} delay={index * 0.1} className="group">
-                <Card className="h-full overflow-hidden border-0 shadow-2xl hover:shadow-3xl transition-all duration-500 bg-gradient-to-br from-white to-gray-50/50 rounded-2xl">
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                  
-                  <CardContent className="p-8 relative z-10">
-                    <motion.div
-                      className="flex items-center space-x-1 mb-6"
-                      initial={{ scale: 0 }}
-                      whileInView={{ scale: 1 }}
-                      transition={{ delay: 0.2 + index * 0.1 }}
-                    >
-                      {Array.from({ length: 5 }, (_, i) => (
-                        <motion.div
-                          key={i}
-                          initial={{ scale: 0, rotate: -180 }}
-                          whileInView={{ scale: 1, rotate: 0 }}
-                          transition={{ delay: 0.3 + index * 0.1 + i * 0.1 }}
-                        >
-                          <Star className="h-6 w-6 text-amber-400 fill-current" />
-                        </motion.div>
-                      ))}
-                    </motion.div>
-
-                    <blockquote className="text-gray-700 mb-8 italic leading-relaxed text-lg font-medium">
-                      "
-                      {testimonial.quote}
-                      "
-                    </blockquote>
-
-                    <div className="pt-6 border-t border-gray-200">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-4">
-                          <motion.div
-                            className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-full flex items-center justify-center text-white font-bold text-lg"
-                            whileHover={{ scale: 1.1, rotate: 5 }}
-                          >
-                            {testimonial.avatar}
-                          </motion.div>
-                          <div>
-                            <p className="font-bold text-[#003366] text-lg">{testimonial.name}</p>
-                            <p className="text-sm text-green-600 font-semibold flex items-center">
-                              <CheckCircle className="h-4 w-4 mr-1" />
-                              {testimonial.recovery}
-                            </p>
-                          </div>
-                        </div>
-                        <Badge className="bg-gray-100 text-gray-700 font-medium text-xs rounded-full">
-                          📍 {testimonial.location}
-                        </Badge>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </AnimatedCard>
-            ))}
-          </motion.div>
-
-          <motion.div
-            className="text-center mt-16"
-            variants={scaleIn}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
+            <p className="text-lg text-muted-foreground">
+              Success stories will be displayed here once real data is available from the database.
+            </p>
             <Button
               asChild
-              className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary text-white font-semibold shadow-2xl hover:shadow-3xl transition-all duration-300 px-12 py-6 text-lg rounded-xl"
+              className="mt-6 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary text-white font-semibold shadow-2xl hover:shadow-3xl transition-all duration-300 px-12 py-6 text-lg rounded-xl"
               size="lg"
             >
               <Link to="/feedback">
@@ -1063,8 +829,8 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Events Calendar Preview Section */}
-      <section className="py-20 bg-gradient-to-b from-background to-white border-b border-border">
+      {/* Events Section - Can be added later with real data from database */}
+      {/* <section className="py-20 bg-gradient-to-b from-background to-white border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <motion.div
@@ -1278,7 +1044,7 @@ const HomePage = () => {
             </motion.div>
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* Government Info Section */}
       <section className="py-20 bg-gradient-to-r from-[#003366] via-[#001A33] to-[#000D1A] text-white relative overflow-hidden">
@@ -1341,51 +1107,12 @@ const HomePage = () => {
                 Government of India, in partnership with the Government of Karnataka.
               </motion.p>
               
-              <motion.div
-                className="space-y-6"
-                variants={containerVariants}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-              >
-                {[
-                  {
-                    title: "NAPDDR Funded",
-                    description: "Funded by National Action Plan for Drug Demand Reduction",
-                    icon: <Zap className="h-5 w-5" />
-                  },
-                  {
-                    title: "State Regulated",
-                    description: "Licensed and monitored by state health authorities",
-                    icon: <Shield className="h-5 w-5" />
-                  },
-                  {
-                    title: "International Standards",
-                    description: "Follow international standards for addiction treatment",
-                    icon: <Globe className="h-5 w-5" />
-                  }
-                ].map((item, index) => (
-                  <motion.div
-                    key={index}
-                    className="flex items-start space-x-4 group"
-                    variants={fadeInUp}
-                    whileHover={{ x: 10 }}
-                  >
-                    <motion.div
-                      className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:bg-white/30 transition-all duration-300 border border-white/10"
-                      whileHover={{ scale: 1.1, rotate: 5 }}
-                    >
-                      <div className="w-3 h-3 bg-[#FFC72C] rounded-full"></div>
-                    </motion.div>
-                    <div>
-                      <p className="font-bold text-white text-lg group-hover:text-[#FFC72C] transition-colors">
-                        {item.title}
-                      </p>
-                      <p className="text-white/80 text-base font-medium">{item.description}</p>
-                    </div>
-                  </motion.div>
-                ))}
-              </motion.div>
+              {/* Features section can be added later with database-driven content */}
+              <div className="text-center mt-8">
+                <p className="text-white/80">
+                  Additional features and certifications will be displayed here.
+                </p>
+              </div>
             </motion.div>
 
             <motion.div
@@ -1399,34 +1126,12 @@ const HomePage = () => {
               <h3 className="text-2xl font-heading font-bold mb-8 text-white text-center">
                 Quick Access
               </h3>
-              <motion.div
-                className="space-y-4"
-                variants={containerVariants}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-              >
-                {[
-                  { icon: Heart, text: "Treatment Guidelines" },
-                  { icon: Users, text: "Success Stories" },
-                  { icon: Phone, text: "Emergency Protocols" }
-                ].map((item, index) => (
-                  <motion.div
-                    key={index}
-                    variants={fadeInUp}
-                    whileHover={{ scale: 1.02, x: 5 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <Button
-                      className="w-full justify-start text-left bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl px-6 py-4 transition-all duration-200 border border-white/10"
-                      size="lg"
-                    >
-                      <item.icon className="mr-4 h-6 w-6" />
-                      {item.text}
-                    </Button>
-                  </motion.div>
-                ))}
-              </motion.div>
+              {/* Features section can be added later with database-driven content */}
+              <div className="text-center mt-8">
+                <p className="text-white/80">
+                  Additional features and resources will be available here.
+                </p>
+              </div>
             </motion.div>
           </div>
         </div>

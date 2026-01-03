@@ -4,7 +4,7 @@
 // This file contains all the logic for handling IRCA center details navigation
 // and data management. It is completely independent from other site functionality.
 
-import { getIrcaCenterById, getAllIrcaCenterIds, IRCACenterDetails } from '../data/irca-centers-data';
+import { getIRCACenterDetails, getAllIRCACenterIds, IRCACenterDetails } from '../services/supabaseService';
 
 /**
  * IRCA Center Navigation Handler
@@ -26,8 +26,9 @@ export class IrcaNavigationHandler {
    * Navigate to IRCA center details page
    * @param centerId - The unique ID of the IRCA center
    */
-  navigateToCenter(centerId: string): void {
-    if (this.isValidCenterId(centerId)) {
+  async navigateToCenter(centerId: string): Promise<void> {
+    const isValid = await this.isValidCenterId(centerId);
+    if (isValid) {
       // Use React Router navigation instead of window.location.href
       window.location.href = `/irca-center/${centerId}`;
     } else {
@@ -40,8 +41,14 @@ export class IrcaNavigationHandler {
    * @param centerId - The center ID to validate
    * @returns True if the center exists
    */
-  isValidCenterId(centerId: string): boolean {
-    return getAllIrcaCenterIds().includes(centerId);
+  async isValidCenterId(centerId: string): Promise<boolean> {
+    try {
+      const centerIds = await getAllIRCACenterIds();
+      return centerIds.includes(centerId);
+    } catch (error) {
+      console.error('Error validating center ID:', error);
+      return false;
+    }
   }
 
   /**
@@ -49,16 +56,26 @@ export class IrcaNavigationHandler {
    * @param centerId - The center ID
    * @returns Center details or null if not found
    */
-  getCenterDetails(centerId: string): IRCACenterDetails | null {
-    return getIrcaCenterById(centerId) || null;
+  async getCenterDetails(centerId: string): Promise<IRCACenterDetails | null> {
+    try {
+      return await getIRCACenterDetails(centerId);
+    } catch (error) {
+      console.error('Error fetching center details:', error);
+      return null;
+    }
   }
 
   /**
    * Get all available center IDs
    * @returns Array of all center IDs
    */
-  getAllCenterIds(): string[] {
-    return getAllIrcaCenterIds();
+  async getAllCenterIds(): Promise<string[]> {
+    try {
+      return await getAllIRCACenterIds();
+    } catch (error) {
+      console.error('Error fetching center IDs:', error);
+      return [];
+    }
   }
 
   /**
@@ -93,13 +110,12 @@ export class IrcaDataManager {
    * @returns Promise resolving to center data
    */
   async loadCenterData(centerId: string): Promise<IRCACenterDetails | null> {
-    // Simulate async loading (in real app, this might be an API call)
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        const center = getIrcaCenterById(centerId);
-        resolve(center || null);
-      }, 100);
-    });
+    try {
+      return await getIRCACenterDetails(centerId);
+    } catch (error) {
+      console.error('Error loading center data:', error);
+      return null;
+    }
   }
 
   /**
@@ -250,14 +266,14 @@ export const ircaAnimations = IrcaAnimationHandler.getInstance();
  * Global function to navigate to IRCA center
  * Can be called from HTML onclick handlers
  */
-(window as any).navigateToIrcaCenter = (centerId: string) => {
-  ircaNavigation.navigateToCenter(centerId);
+(window as any).navigateToIrcaCenter = async (centerId: string) => {
+  await ircaNavigation.navigateToCenter(centerId);
 };
 
 /**
  * Global function to check if center exists
  * Can be called from HTML or other scripts
  */
-(window as any).isValidIrcaCenter = (centerId: string): boolean => {
-  return ircaNavigation.isValidCenterId(centerId);
+(window as any).isValidIrcaCenter = async (centerId: string): Promise<boolean> => {
+  return await ircaNavigation.isValidCenterId(centerId);
 };

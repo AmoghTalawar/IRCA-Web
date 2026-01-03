@@ -27,7 +27,6 @@ import {
   Menu,
   X
 } from 'lucide-react';
-import { getIrcaCenterById, IRCACenterDetails } from '../data/irca-centers-data';
 import { getIRCACenterDetails } from '../services/supabaseService';
 
 const IrcaCenterDetailPage = () => {

@@ -24,13 +24,30 @@ import {
   Menu,
   X
 } from 'lucide-react';
-import { getCenterById } from '../data/centers';
+import { getCenterByIdFromDB } from '../services/supabaseService';
 
 const CenterDetailPage = () => {
   const { id } = useParams<{ id: string }>();
-  const center = getCenterById(parseInt(id || '1'));
+  const [center, setCenter] = useState<any>(null);
   const [activeSection, setActiveSection] = useState('overview');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Fetch center data from database
+  useEffect(() => {
+    const fetchCenter = async () => {
+      try {
+        const centerData = await getCenterByIdFromDB(id || '');
+        setCenter(centerData);
+      } catch (error) {
+        console.error('Error fetching center details:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    fetchCenter();
+  }, [id]);
 
   // Smooth scroll to section
   const scrollToSection = (sectionId: string) => {
@@ -69,15 +86,27 @@ const CenterDetailPage = () => {
     return () => observer.disconnect();
   }, []);
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary"></div>
+          <p className="mt-4 text-lg font-semibold text-primary">Loading center details...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!center) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-4xl font-bold text-gray-800 mb-4">Center Not Found</h1>
-          <p className="text-gray-600 mb-8">The rehabilitation center you're looking for doesn't exist.</p>
-          <Link to="/">
-            <Button>Return Home</Button>
-          </Link>
+          <AlertCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">Center Not Found</h1>
+          <p className="text-gray-600 text-lg">The requested center could not be found in our database.</p>
+          <Button asChild className="mt-6">
+            <Link to="/">Return to Home</Link>
+          </Button>
         </div>
       </div>
     );
@@ -366,117 +395,106 @@ const CenterDetailPage = () => {
             </Card>
           </section>
 
-          {/* Gallery Section */}
-          <section id="gallery" className="mb-16">
-            <Card className="border-2 border-border">
-              <CardHeader>
-                <CardTitle className="flex items-center text-2xl">
-                  <ExternalLink className="mr-3 h-6 w-6" />
-                  Facility Gallery
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {Array.from({ length: 8 }, (_, i) => (
-                    <div key={i} className="aspect-square bg-gradient-to-br from-primary/20 to-secondary/20 rounded-lg flex items-center justify-center hover:shadow-lg transition-all duration-300 transform hover:scale-105">
-                      <div className="text-center">
-                        <div className="w-16 h-16 bg-primary/30 rounded-full flex items-center justify-center mx-auto mb-3">
-                          <Heart className="h-8 w-8 text-primary" />
+          {/* Gallery Section - Only show if center has images */}
+          {center?.images && center.images.length > 0 && (
+            <section id="gallery" className="mb-16">
+              <Card className="border-2 border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center text-2xl">
+                    <ExternalLink className="mr-3 h-6 w-6" />
+                    Facility Gallery
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {center.images.map((image: string, index: number) => (
+                      <div key={index} className="aspect-square bg-gradient-to-br from-primary/20 to-secondary/20 rounded-lg flex items-center justify-center hover:shadow-lg transition-all duration-300 transform hover:scale-105">
+                        <div className="text-center">
+                          <div className="w-16 h-16 bg-primary/30 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <Heart className="h-8 w-8 text-primary" />
+                          </div>
+                          <p className="text-sm text-muted-foreground font-medium">Facility Photo</p>
                         </div>
-                        <p className="text-sm text-muted-foreground font-medium">Facility Photo</p>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </section>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </section>
+          )}
 
-          {/* Staff Section */}
-          <section id="staff" className="mb-16">
-            <Card className="border-2 border-border">
-              <CardHeader>
-                <CardTitle className="flex items-center text-2xl">
-                  <Users className="mr-3 h-6 w-6" />
-                  Our Medical Team
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {[
-                    { name: "Dr. Priya Sharma", role: "Medical Director", qualification: "MD, Psychiatry" },
-                    { name: "Rajesh Kumar", role: "Senior Counselor", qualification: "MSW, Certified Addiction Counselor" },
-                    { name: "Dr. Anita Patel", role: "Clinical Psychologist", qualification: "PhD, Clinical Psychology" },
-                    { name: "Suresh Reddy", role: "Therapy Coordinator", qualification: "MA, Psychology" },
-                    { name: "Dr. Vikram Singh", role: "Medical Officer", qualification: "MBBS, DPM" },
-                    { name: "Kavita Joshi", role: "Social Worker", qualification: "MSW, Family Therapy" }
-                  ].map((staff, index) => (
-                    <Card key={index} className="transition-all hover:shadow-md">
-                      <CardHeader className="text-center">
-                        <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-3">
-                          <Users className="h-8 w-8 text-primary" />
-                        </div>
-                        <CardTitle className="text-lg">{staff.name}</CardTitle>
-                      </CardHeader>
-                      <CardContent className="text-center space-y-2">
-                        <p className="font-medium text-primary">{staff.role}</p>
-                        <p className="text-sm text-muted-foreground">{staff.qualification}</p>
-                        <Badge variant="outline">Available</Badge>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </section>
+          {/* Staff Section - Only show if center has staff data */}
+          {center?.staff && center.staff.length > 0 && (
+            <section id="staff" className="mb-16">
+              <Card className="border-2 border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center text-2xl">
+                    <Users className="mr-3 h-6 w-6" />
+                    Our Medical Team
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {center.staff.map((staff: any, index: number) => (
+                      <Card key={index} className="transition-all hover:shadow-md">
+                        <CardHeader className="text-center">
+                          <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <Users className="h-8 w-8 text-primary" />
+                          </div>
+                          <CardTitle className="text-lg">{staff.name}</CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-center space-y-2">
+                          <p className="font-medium text-primary">{staff.role}</p>
+                          <p className="text-sm text-muted-foreground">{staff.qualification}</p>
+                          <Badge variant="outline">Available</Badge>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </section>
+          )}
 
           {/* Contact Section */}
-          <section id="contact" className="mb-16">
-            <Card className="border-2 border-border">
-              <CardHeader>
-                <CardTitle className="flex items-center text-2xl">
-                  <Phone className="mr-3 h-6 w-6" />
-                  Contact Information
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Contact Details</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="flex items-center space-x-3">
-                        <Phone className="h-5 w-5 text-primary" />
-                        <div>
-                          <p className="font-medium">Phone Number</p>
-                          <p className="text-muted-foreground">+91 XXXXX XXXXX</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-3">
-                        <Mail className="h-5 w-5 text-primary" />
-                        <div>
-                          <p className="font-medium">Email Address</p>
-                          <p className="text-muted-foreground">info@{center?.name?.toLowerCase().replace(/\s+/g, '') || center?.hospital?.toLowerCase().replace(/\s+/g, '') || 'center'}.org</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-3">
-                        <MapPin className="h-5 w-5 text-primary" />
-                        <div>
-                          <p className="font-medium">Address</p>
-                          <p className="text-muted-foreground">{center?.address || center?.city}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-3">
-                        <Clock className="h-5 w-5 text-primary" />
-                        <div>
-                          <p className="font-medium">Operating Hours</p>
-                          <p className="text-muted-foreground">24 hours, 7 days a week</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
+          {(center?.phone || center?.email || center?.address) && (
+            <section id="contact" className="mb-16">
+              <Card className="border-2 border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center text-2xl">
+                    <Phone className="mr-3 h-6 w-6" />
+                    Contact Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center space-x-3">
+                    <Phone className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="font-medium">Phone Number</p>
+                      <p className="text-muted-foreground">{center?.phone || 'N/A'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <Mail className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="font-medium">Email Address</p>
+                      <p className="text-muted-foreground">{center?.email || 'N/A'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <MapPin className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="font-medium">Address</p>
+                      <p className="text-muted-foreground">{center?.address || center?.city || 'N/A'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <Clock className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="font-medium">Operating Hours</p>
+                      <p className="text-muted-foreground">{center?.contact?.operating_hours || 'N/A'}</p>
+                    </div>
+                  </div>
                   <Card>
                     <CardHeader>
                       <CardTitle>Emergency Contact</CardTitle>
@@ -487,70 +505,54 @@ const CenterDetailPage = () => {
                           <Phone className="h-5 w-5 text-warning" />
                           <span className="font-medium text-warning">Emergency Helpline</span>
                         </div>
-                        <p className="text-lg font-bold text-warning">1800-XXX-XXXX</p>
+                        <p className="text-lg font-bold text-warning">{center?.contact?.helpline || 'N/A'}</p>
                         <p className="text-sm text-muted-foreground">Available 24/7 for emergencies</p>
                       </div>
-
-                      <Button className="w-full" size="lg">
-                        Call Emergency Line
-                      </Button>
                     </CardContent>
                   </Card>
-                </div>
-              </CardContent>
-            </Card>
-          </section>
+                </CardContent>
+              </Card>
+            </section>
+          )}
 
-          {/* Reviews Section */}
-          <section id="testimonials" className="mb-16">
-            <Card className="border-2 border-border">
-              <CardHeader>
-                <CardTitle className="flex items-center text-2xl">
-                  <Star className="mr-3 h-6 w-6" />
-                  Patient Reviews
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {[
-                    {
-                      name: "Anonymous",
-                      rating: 5,
-                      comment: "The care and support I received here changed my life. The staff is compassionate and professional.",
-                      date: "2 months ago"
-                    },
-                    {
-                      name: "Anonymous",
-                      rating: 5,
-                      comment: "Excellent facilities and medical care. The therapy programs are very effective.",
-                      date: "1 month ago"
-                    },
-                    {
-                      name: "Anonymous",
-                      rating: 4,
-                      comment: "Grateful for the support during my recovery journey. Highly recommend this center.",
-                      date: "3 weeks ago"
-                    }
-                  ].map((testimonial, index) => (
-                    <Card key={index} className="transition-all hover:shadow-md">
-                      <CardContent className="pt-6">
-                        <div className="flex items-center space-x-1 mb-3">
-                          {Array.from({ length: testimonial.rating }, (_, i) => (
-                            <Star key={i} className="h-4 w-4 text-warning fill-current" />
-                          ))}
-                        </div>
-                        <p className="text-muted-foreground mb-4">"{testimonial.comment}"</p>
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium">{testimonial.name}</span>
-                          <span className="text-sm text-muted-foreground">{testimonial.date}</span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </section>
+          {/* Reviews Section - Only show if center has testimonials */}
+          {center?.testimonials && center.testimonials.length > 0 && (
+            <section id="testimonials" className="mb-16">
+              <Card className="border-2 border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center text-2xl">
+                    <Star className="mr-3 h-6 w-6" />
+                    Patient Reviews
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {center.testimonials.map((testimonial: any, index: number) => (
+                      <Card key={index} className="transition-all hover:shadow-md">
+                        <CardHeader className="text-center">
+                          <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <Star className="h-8 w-8 text-primary" />
+                          </div>
+                          <CardTitle className="text-lg">{testimonial.name}</CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-center space-y-2">
+                          <p className="text-muted-foreground italic">"{testimonial.comment}"</p>
+                          <div className="flex items-center justify-center space-x-2 mt-3">
+                            <div className="flex">
+                              {Array.from({ length: testimonial.rating }, (_, i) => (
+                                <Star key={i} className="h-4 w-4 text-yellow-400 fill-current" />
+                              ))}
+                            </div>
+                            <span className="text-sm text-muted-foreground">{testimonial.date}</span>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </section>
+          )}
         </main>
       </div>
 

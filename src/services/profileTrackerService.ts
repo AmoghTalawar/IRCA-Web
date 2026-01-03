@@ -45,6 +45,7 @@ export interface SobrietyTracker {
   relapses_count: number;
   last_relapse_date?: string;
   notes?: string;
+  daily_cost?: number;
   created_at: string;
   updated_at: string;
 }

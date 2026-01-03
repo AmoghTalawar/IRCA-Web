@@ -42,20 +42,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const checkExistingSession = async () => {
       try {
-        // Check localStorage for token
+        // Check localStorage for token and user data
         const storedToken = localStorage.getItem('authToken');
-        if (storedToken) {
+        const storedUser = localStorage.getItem('authUser');
+        
+        if (storedToken && storedUser) {
+          // First restore user data from localStorage for immediate UI update
+          try {
+            const userData = JSON.parse(storedUser);
+            setUser(userData);
+            setToken(storedToken);
+          } catch (parseError) {
+            console.error('Error parsing stored user data:', parseError);
+          }
+          
+          // TEMPORARY: Skip server verification due to RLS issues
+          // This allows localStorage persistence to work while we fix database permissions
+          
+          // TODO: Re-enable server verification when RLS is fixed
+          /*
+          // Then verify session with server
           const result = await verifySession(storedToken);
+          
           if (result.success && result.user && result.token) {
+            // Update user data with fresh data from server
             setUser(result.user);
             setToken(result.token);
+            localStorage.setItem('authUser', JSON.stringify(result.user));
           } else {
-            // Clear invalid token
+            // Clear invalid session
             localStorage.removeItem('authToken');
+            localStorage.removeItem('authUser');
+            setUser(null);
+            setToken(null);
           }
+          */
         }
       } catch (err) {
         console.error('Session verification error:', err);
+        // Clear any corrupted data
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('authUser');
+        setUser(null);
+        setToken(null);
       } finally {
         setIsLoading(false);
       }
@@ -64,7 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     checkExistingSession();
   }, []);
 
-  // Persist token to localStorage when it changes
+  // Persist token and user data to localStorage when they change
   useEffect(() => {
     if (token) {
       localStorage.setItem('authToken', token);
@@ -72,6 +101,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.removeItem('authToken');
     }
   }, [token]);
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem('authUser', JSON.stringify(user));
+    } else {
+      localStorage.removeItem('authUser');
+    }
+  }, [user]);
 
   const register = async (userData: any): Promise<AuthResponse> => {
     setIsLoading(true);

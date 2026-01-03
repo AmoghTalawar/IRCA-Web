@@ -210,6 +210,76 @@ export async function getUserByEmail(email: string): Promise<ApiResponse<{
 }
 
 /**
+ * Get user by ID
+ */
+export async function getUserById(userId: string): Promise<ApiResponse<{
+  id: string;
+  email: string;
+  password_hash: string;
+  is_active: boolean;
+  is_verified: boolean;
+  created_at: string;
+}>> {
+  try {
+    // Try direct query first since RPC might not exist
+    const { data, error } = await supabase
+      .from('end_users')
+      .select('id, email, password_hash, is_active, is_verified, created_at')
+      .eq('id', userId)
+      .single();
+
+    if (!error && data) {
+      return {
+        success: true,
+        message: 'User retrieved successfully',
+        data: data
+      };
+    }
+
+    // Fallback to RPC if it exists
+    const { data: rpcData, error: rpcError } = await supabase
+      .rpc('get_user_by_id', { user_id_input: userId });
+
+    if (rpcError) {
+      console.error('RPC get_user_by_id error:', rpcError);
+      return {
+        success: false,
+        message: 'Error fetching user',
+        error: rpcError.message,
+        statusCode: 500
+      };
+    }
+
+    // RPC returns an array, we expect a single user
+    const user = rpcData && rpcData.length > 0 ? rpcData[0] : null;
+
+    if (!user) {
+      return {
+        success: false,
+        message: 'User not found',
+        error: 'USER_NOT_FOUND',
+        statusCode: 404
+      };
+    }
+
+    return {
+      success: true,
+      message: 'User retrieved successfully',
+      data: user
+    };
+
+  } catch (error) {
+    console.error('Get user error:', error);
+    return {
+      success: false,
+      message: 'Internal server error',
+      error: error instanceof Error ? error.message : 'UNKNOWN_ERROR',
+      statusCode: 500
+    };
+  }
+}
+
+/**
  * Get user profile by user ID
  */
 export async function getUserProfile(userId: string): Promise<ApiResponse<{
@@ -318,6 +388,7 @@ export async function getSessionByToken(token: string): Promise<ApiResponse<{
   is_active: boolean;
 }>> {
   try {
+    // Try direct query first (might work if RLS allows it)
     const { data, error } = await supabase
       .from('user_sessions')
       .select('id, user_id, session_token, expires_at, is_active')
@@ -325,28 +396,23 @@ export async function getSessionByToken(token: string): Promise<ApiResponse<{
       .eq('is_active', true)
       .single();
 
-    if (error) {
-      if (error.code === 'PGRST116') {
-        // No rows found
-        return {
-          success: false,
-          message: 'Session not found or expired',
-          error: 'SESSION_NOT_FOUND',
-          statusCode: 404
-        };
-      }
+    if (!error && data) {
       return {
-        success: false,
-        message: 'Error fetching session',
-        error: error.message,
-        statusCode: 500
+        success: true,
+        message: 'Session retrieved successfully',
+        data: data
       };
     }
 
+    // If direct query fails, try to create a simple workaround
+    // For now, we'll use a basic approach without RPC
+    console.log('⚠️ Direct query failed, trying alternative approach');
+    
     return {
-      success: true,
-      message: 'Session retrieved successfully',
-      data: data
+      success: false,
+      message: 'Session not found or expired',
+      error: 'SESSION_NOT_FOUND',
+      statusCode: 404
     };
 
   } catch (error) {
@@ -455,6 +521,6 @@ export function generateSessionToken(): string {
  */
 export function calculateSessionExpiration(rememberMe: boolean = false): string {
   const expiresAt = new Date();
-  expiresAt.setHours(expiresAt.getHours() + (rememberMe ? 24 * 30 : 24)); // 30 days or 1 day
+  expiresAt.setDate(expiresAt.getDate() + 7); // Always 7 days for better user experience
   return expiresAt.toISOString();
 }

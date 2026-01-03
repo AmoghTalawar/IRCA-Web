@@ -13,6 +13,7 @@ import {
   createUser,
   createUserProfile,
   getUserByEmail,
+  getUserById,
   getUserProfile,
   createUserSession,
   getSessionByToken,
@@ -325,8 +326,17 @@ export async function verifySession(token: string): Promise<AuthResponse> {
     }
 
     // Get user by ID using API
-    const userResponse = await getUserByEmail(''); // We need to get user by ID, but our API only has getUserByEmail
-    // For now, we'll get the user profile directly
+    const userResponse = await getUserById(session.user_id);
+
+    if (!userResponse.success || !userResponse.data) {
+      return {
+        success: false,
+        message: 'Failed to get user data',
+        error: userResponse.error || 'USER_FETCH_FAILED'
+      };
+    }
+
+    // Get user profile for additional details
     const profileResponse = await getUserProfile(session.user_id);
 
     if (!profileResponse.success) {
@@ -337,21 +347,23 @@ export async function verifySession(token: string): Promise<AuthResponse> {
       };
     }
 
-    return {
+    const result = {
       success: true,
       message: 'Session valid',
       user: {
         id: session.user_id,
-        email: '', // We don't have email here, would need to fetch user by ID
+        email: userResponse.data.email,
         first_name: profileResponse.data?.first_name || '',
         last_name: profileResponse.data?.last_name || '',
         phone: profileResponse.data?.phone,
-        is_verified: false, // We don't have this info without fetching user
-        created_at: new Date().toISOString(), // Placeholder
-        last_login: new Date().toISOString() // Placeholder
+        is_verified: userResponse.data.is_verified,
+        created_at: userResponse.data.created_at,
+        last_login: new Date().toISOString()
       },
       token: session.session_token
     };
+    
+    return result;
 
   } catch (error) {
     console.error('Session verification error:', error);
@@ -362,10 +374,6 @@ export async function verifySession(token: string): Promise<AuthResponse> {
     };
   }
 }
-
-// ============================================================================
-// Utility Functions
-// ============================================================================
 
 /**
  * Hash password using PBKDF2 (browser-compatible)

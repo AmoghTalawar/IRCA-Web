@@ -5,6 +5,8 @@ import Footer from './components/Footer';
 import ScrollToTopButton from './components/ScrollToTopButton';
 import FloatingWhatsAppButton from './components/FloatingWhatsAppButton';
 import HomePage from './pages/HomePage';
+import { AuthProvider } from './context/AuthContext';
+import { ProfilePage } from './pages/ProfilePage';
 import CenterDetailPage from './pages/CenterDetailPage';
 import IrcaCenterDetailPage from './pages/IrcaCenterDetailPage';
 import GovernmentCentersPage from './pages/GovernmentCentersPage';
@@ -13,14 +15,12 @@ import GovernmentHospitalsPage from './pages/GovernmentHospitalsPage';
 import PrivateHospitalsPage from './pages/PrivateHospitalsPage';
 import PsychiatristsPage from './pages/PsychiatristsPage';
 import EventsPage from './pages/EventsPage';
-import FeedbackPage from './pages/FeedbackPage';
-import FAQPage from './pages/FAQPage';
-import Avoidance from './pages/Avoidance';
-import { AuthProvider } from './context/AuthContext';
-import { ProfilePage } from './pages/ProfilePage';
-import TrackerPage from './pages/TrackerPage';
 import RegisterPage from './pages/RegisterPage';
 import LoginPage from './pages/LoginPage';
+import FAQPage from './pages/FAQPage';
+import Avoidance from './pages/Avoidance';
+import FeedbackPage from './pages/FeedbackPage';
+import TrackerPage from './pages/TrackerPage_Professional';
 // Scroll to top component
 function ScrollToTop() {
   const { pathname } = useLocation();

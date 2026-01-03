@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
@@ -118,6 +118,19 @@ const EventsPage = () => {
  const [selectedType, setSelectedType] = useState<string>('all');
  const [searchTerm, setSearchTerm] = useState('');
  const [currentMonth, setCurrentMonth] = useState(new Date());
+ const [districts, setDistricts] = useState<string[]>([]);
+
+ useEffect(() => {
+   const fetchDistricts = async () => {
+     try {
+       const districtNames = await getDistrictNames();
+       setDistricts(districtNames);
+     } catch (error) {
+       console.error('Error fetching districts:', error);
+     }
+   };
+   fetchDistricts();
+ }, []);
 
  const filteredEvents = mockEvents.filter(event => {
    const matchesDistrict = selectedDistrict === 'all' || event.district === selectedDistrict;

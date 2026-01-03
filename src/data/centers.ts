@@ -638,6 +638,19 @@ export const ircaTalukCenters: IRCATalukCenter[] = [
 
 // IRCA Center ID mapping for navigation
 export const ircaCenterIdMap: { [key: string]: string } = {
+  "Sri Maitri Association IRCA": "irca_dharwad_maitri",
+  "Sri Maitri De-Addiction & Rehabilitation Centre": "irca_dharwad_maitri",
+  "Shri Annapurna Association IRCA": "irca_bellary_maitri",
+  "Spandana Hospital Rehabilitation Centre": "irca_dharwad_maitri",
+  "Seva Sangama IRCA": "irca_tumkur_achrd",
+  "Association for Promoting Social Action (APSA) IRCA": "irca_tumkur_achrd",
+  "Sri Shakthi Association IRCA (Sri Shakti De-Addiction Cum Rehabilitation Centre)": "irca_davangere_shakti",
+  "Tapovanaraaj De Addiction Centre": "irca_davangere_bhuvaneshwari",
+  "Samyak Mental Health Care & Rehabilitation Center": "irca_davangere_bhuvaneshwari",
+  "Abhasa Rehabilitation Centre": "irca_davangere_bhuvaneshwari",
+  "Jagruti Rehab Centre": "irca_davangere_bhuvaneshwari",
+  "Cadabam's Amitha": "irca_davangere_bhuvaneshwari",
+  // Legacy mappings for backward compatibility
   "Sri Maitri Association(Dharwad)": "irca_dharwad_maitri",
   "Sri Maitri Association(Bellary)": "irca_bellary_maitri",
   "Abyudaya Centre for Humanity and Rural Development": "irca_tumkur_achrd",
@@ -649,7 +662,6 @@ export const ircaCenterIdMap: { [key: string]: string } = {
   "Surabee Mahila Mandali(Koppal)": "irca_koppal_surabee",
   "River Valley Organisation for Rural Development": "irca_mandya_river_valley",
   "Shree Akshaya Nikethana Trust": "irca_mandya_akshaya"
-  // Add more mappings as more centers are added
 };
 
 // =============================================================================

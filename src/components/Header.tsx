@@ -42,7 +42,6 @@ import { ircaTalukCenters, ircaCenterIdMap } from '../data/centers';
 import { ircaNavigation } from '../utils/irca-details-handler';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { UserProfileDropdown } from './UserProfileDropdown';
 
 // Helper function to check if village has facilities
 const hasFacilities = (village: any): boolean => {
@@ -661,17 +660,33 @@ const Header = () => {
           {/* Authentication Navigation */}
           <div className="hidden lg:flex items-center space-x-2 ml-4">
             {user ? (
-              <Link
-                to="/profile"
-                className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
-                  location.pathname === '/profile'
-                    ? 'text-primary bg-primary/10'
-                    : 'hover:text-primary hover:bg-primary/5'
-                }`}
-              >
-                <User className="h-4 w-4" />
-                <span>My Profile</span>
-              </Link>
+              <>
+                <Link
+                  to="/profile"
+                  className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
+                    location.pathname === '/profile'
+                      ? 'text-primary bg-primary/10'
+                      : 'hover:text-primary hover:bg-primary/5'
+                  }`}
+                >
+                  <User className="h-4 w-4" />
+                  <span>My Profile</span>
+                </Link>
+                <button
+                  onClick={async () => {
+                    try {
+                      await logout();
+                      navigate('/');
+                    } catch (err) {
+                      console.error('Logout error:', err);
+                    }
+                  }}
+                  className="flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all text-destructive hover:text-destructive hover:bg-destructive/10"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>Logout</span>
+                </button>
+              </>
             ) : (
               authNavigation.map((item) => {
                 const Icon = item.icon;

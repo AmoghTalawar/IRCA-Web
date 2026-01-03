@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { getCenterById } from '../data/centers';
-import { getIrcaCenterById } from '../data/irca-centers-data';
+import { getIRCACenterDetails } from '../services/supabaseService';
 import { MessageCircle, Phone, MessageSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -25,7 +24,7 @@ const FloatingWhatsAppButton: React.FC = () => {
 
   // Determine the phone number based on the current route
   useEffect(() => {
-    const determinePhoneNumber = () => {
+    const determinePhoneNumber = async () => {
       // Home page - use default number
       if (location.pathname === '/') {
         setPhoneNumber('9353410837');
@@ -37,27 +36,24 @@ const FloatingWhatsAppButton: React.FC = () => {
       const ircaCenterIdMatch = location.pathname.match(/\/irca-center\/(.+)/);
 
       if (centerIdMatch) {
-        // Center detail page with numeric ID
-        const centerId = parseInt(centerIdMatch[1]);
-        const center = getCenterById(centerId);
-        
-        if (center) {
-          // For centers with phone property
-          if (center.phone) {
-            setPhoneNumber(center.phone.replace(/\D/g, '')); // Remove non-numeric characters
+        // Center detail page with numeric ID - use default for now as we don't have a centers table query
+        // This could be enhanced to query a centers table if needed
+        setPhoneNumber('9353410837');
+        return;
+      } else if (ircaCenterIdMatch) {
+        // IRCA center detail page with string ID - query database
+        const centerId = ircaCenterIdMatch[1];
+        try {
+          const center = await getIRCACenterDetails(centerId);
+          
+          if (center && center.phone && center.phone.length > 0) {
+            // Use the first phone number in the array
+            const firstPhone = center.phone[0];
+            setPhoneNumber(firstPhone.replace(/\D/g, '')); // Remove non-numeric characters
             return;
           }
-        }
-      } else if (ircaCenterIdMatch) {
-        // IRCA center detail page with string ID
-        const centerId = ircaCenterIdMatch[1];
-        const center = getIrcaCenterById(centerId);
-        
-        if (center && center.phone && center.phone.length > 0) {
-          // Use the first phone number in the array
-          const firstPhone = center.phone[0];
-          setPhoneNumber(firstPhone.replace(/\D/g, '')); // Remove non-numeric characters
-          return;
+        } catch (error) {
+          console.error('Error fetching IRCA center details for WhatsApp:', error);
         }
       }
 
