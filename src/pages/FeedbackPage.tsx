@@ -6,43 +6,44 @@ import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import {
- Form,
- FormControl,
- FormField,
- FormItem,
- FormLabel,
- FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from '../components/ui/form';
 import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Checkbox } from '../components/ui/checkbox';
+import { submitFeedback, FeedbackSubmission } from '../services/feedbackService';
 import {
- MessageSquare,
- Phone,
- Mail,
- MapPin,
- Clock,
- Send,
- CheckCircle,
- AlertCircle,
- User,
- FileText,
- Heart,
- AlertTriangle,
- Lightbulb,
- Star
+  MessageSquare,
+  Phone,
+  Mail,
+  MapPin,
+  Clock,
+  Send,
+  CheckCircle,
+  AlertCircle,
+  User,
+  FileText,
+  Heart,
+  AlertTriangle,
+  Lightbulb,
+  Star
 } from 'lucide-react';
 
 const feedbackSchema = z.object({
- name: z.string().min(2, 'Name must be at least 2 characters'),
- email: z.string().email('Please enter a valid email address'),
- phone: z.string().min(10, 'Please enter a valid phone number'),
- feedbackType: z.string().min(1, 'Please select a feedback type'),
- subject: z.string().min(5, 'Subject must be at least 5 characters'),
- message: z.string().min(10, 'Message must be at least 10 characters'),
- testimonialConsent: z.boolean().optional(),
- anonymous: z.boolean().optional(),
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  email: z.string().email('Please enter a valid email address'),
+  phone: z.string().min(10, 'Please enter a valid phone number'),
+  feedbackType: z.string().min(1, 'Please select a feedback type'),
+  subject: z.string().min(5, 'Subject must be at least 5 characters'),
+  message: z.string().min(10, 'Message must be at least 10 characters'),
+  testimonialConsent: z.boolean().optional(),
+  anonymous: z.boolean().optional(),
 });
 
 type FeedbackFormData = z.infer<typeof feedbackSchema>;
@@ -75,17 +76,32 @@ const FeedbackPage = () => {
 
  const onSubmit = async (data: FeedbackFormData) => {
    try {
-     // Simulate API call
-     await new Promise(resolve => setTimeout(resolve, 1000));
+     // Prepare feedback data for submission
+     const feedbackData: FeedbackSubmission = {
+       name: data.anonymous ? 'Anonymous' : data.name,
+       email: data.anonymous ? 'anonymous@irca.karnataka.gov.in' : data.email,
+       phone: data.anonymous ? '0000000000' : data.phone,
+       feedbackType: data.feedbackType,
+       subject: data.subject,
+       message: data.message,
+       testimonialConsent: data.testimonialConsent,
+       anonymous: data.anonymous
+     };
 
-     // Generate reference ID
-     const refId = `IRCA-${Date.now().toString().slice(-8)}`;
-     setReferenceId(refId);
-     setIsSubmitted(true);
+     // Submit feedback to backend
+     const result = await submitFeedback(feedbackData);
 
-     console.log('Feedback submitted:', data);
+     if (result.success && result.referenceId) {
+       setReferenceId(result.referenceId);
+       setIsSubmitted(true);
+     } else {
+       console.error('Feedback submission failed:', result.error);
+       // You could show an error message to the user here
+       alert('Failed to submit feedback. Please try again later.');
+     }
    } catch (error) {
      console.error('Error submitting feedback:', error);
+     alert('An unexpected error occurred. Please try again later.');
    }
  };
 

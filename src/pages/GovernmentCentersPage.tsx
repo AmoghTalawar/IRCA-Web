@@ -136,7 +136,7 @@ const GovernmentCentersPage = () => {
                   </div>
 
                   <Button asChild className="w-full btn-primary">
-                    <Link to={`/center/${center.id}`}>
+                    <Link to={center.center_id ? `/irca-center/${center.center_id}` : `/center/${center.id}`}>
                       View Details
                       <ArrowLeft className="ml-2 h-4 w-4 rotate-180" />
                     </Link>

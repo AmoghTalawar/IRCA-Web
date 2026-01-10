@@ -254,6 +254,7 @@ const Header = () => {
     { name: 'Events', href: '/events', icon: Calendar },
     { name: 'Avoidance', href: '/avoidance', icon: HelpCircle },
     { name: 'Contact', href: '/feedback', icon: MessageSquare },
+    // { name: 'Faq', href: '/faq', icon: MessageSquare },
   ];
 
   // Authentication navigation (will be shown based on auth state)
@@ -542,12 +543,6 @@ const Header = () => {
                               const taluka = hoveredTaluka!;
                               const village = hoveredVillage!;
 
-                              // Simplified navigation - always route to list pages with filters
-                              // This is better UX as users can see all options even if there's only one
-                              const getSingleId = (type: 'irca' | 'hospital' | 'psychiatrist', cat?: 'government' | 'private') => {
-                                return null; // Route to list pages instead of direct detail pages
-                              };
-
                               return (
                                 <div className="space-y-3">
                                   <div className="font-semibold text-primary text-center border-b pb-2">{village}</div>
@@ -558,9 +553,7 @@ const Header = () => {
                                       <div className="text-xs font-semibold text-muted-foreground uppercase">IRCA Centers</div>
                                       {villageData.facilities.governmentIRCA > 0 && (
                                         <Link
-                                          to={villageData.facilities.governmentIRCA === 1
-                                            ? `/center/${getSingleId('irca', 'government')}`
-                                            : `/centers/government?district=${district}&taluka=${taluka}&village=${village}`}
+                                          to={`/centers/government?district=${district}&taluka=${taluka}&village=${village}`}
                                           className="flex justify-between text-green-600 hover:bg-green-50 px-3 py-2 rounded"
                                           onClick={closeAll}
                                         >
@@ -570,9 +563,7 @@ const Header = () => {
                                       )}
                                       {villageData.facilities.privateIRCA > 0 && (
                                         <Link
-                                          to={villageData.facilities.privateIRCA === 1
-                                            ? `/center/${getSingleId('irca', 'private')}`
-                                            : `/centers/private?district=${district}&taluka=${taluka}&village=${village}`}
+                                          to={`/centers/private?district=${district}&taluka=${taluka}&village=${village}`}
                                           className="flex justify-between text-blue-600 hover:bg-blue-50 px-3 py-2 rounded"
                                           onClick={closeAll}
                                         >
@@ -589,9 +580,7 @@ const Header = () => {
                                       <div className="text-xs font-semibold text-muted-foreground uppercase">Hospitals</div>
                                       {villageData.facilities.governmentHospital > 0 && (
                                         <Link
-                                          to={villageData.facilities.governmentHospital === 1
-                                            ? `/center/${getSingleId('hospital', 'government')}`
-                                            : `/hospitals/government?district=${district}&taluka=${taluka}&village=${village}`}
+                                          to={`/hospitals/government?district=${district}&taluka=${taluka}&village=${village}`}
                                           className="flex justify-between text-green-600 hover:bg-green-50 px-3 py-2 rounded"
                                           onClick={closeAll}
                                         >
@@ -601,9 +590,7 @@ const Header = () => {
                                       )}
                                       {villageData.facilities.privateHospital > 0 && (
                                         <Link
-                                          to={villageData.facilities.privateHospital === 1
-                                            ? `/center/${getSingleId('hospital', 'private')}`
-                                            : `/hospitals/private?district=${district}&taluka=${taluka}&village=${village}`}
+                                          to={`/hospitals/private?district=${district}&taluka=${taluka}&village=${village}`}
                                           className="flex justify-between text-orange-600 hover:bg-orange-50 px-3 py-2 rounded"
                                           onClick={closeAll}
                                         >
@@ -619,9 +606,7 @@ const Header = () => {
                                     <div className="space-y-2">
                                       <div className="text-xs font-semibold text-muted-foreground uppercase">Psychiatrists</div>
                                       <Link
-                                        to={villageData.facilities.psychiatrist === 1
-                                          ? `/center/${getSingleId('psychiatrist')}`
-                                          : `/psychiatrists?district=${district}&taluka=${taluka}&village=${village}`}
+                                        to={`/psychiatrists?district=${district}&taluka=${taluka}&village=${village}`}
                                         className="flex justify-between text-purple-600 hover:bg-purple-50 px-3 py-2 rounded"
                                         onClick={closeAll}
                                       >

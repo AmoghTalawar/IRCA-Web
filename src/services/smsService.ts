@@ -24,10 +24,10 @@ class SMSService {
   constructor() {
     // Initialize with your configured Twilio credentials
     this.config = {
-      accountSid: import.meta.env.VITE_TWILIO_ACCOUNT_SID || 'ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
+      accountSid: import.meta.env.VITE_TWILIO_ACCOUNT_SID || 'ACXXXXXXXXXXXXXXXXXXXXXXXX',
       authToken: import.meta.env.VITE_TWILIO_AUTH_TOKEN || 'your_auth_token_here',
       phoneNumber: import.meta.env.VITE_TWILIO_PHONE_NUMBER || '',
-      adminNumber: '+919731250288'
+      adminNumber: import.meta.env.VITE_ADMIN_PHONE_NUMBER || '+919731250288'
     };
   }
 
@@ -35,22 +35,51 @@ class SMSService {
    * Send SMS via Twilio API
    */
   async sendSMS(message: SMSMessage): Promise<{ success: boolean; error?: string }> {
-    // For development, log the message instead of sending
-    console.log('SMS Service - Would send:', {
+    // Check if service is configured
+    if (!this.isConfigured()) {
+      console.warn('SMS Service not properly configured. Message would be:', {
+        to: message.to,
+        body: message.body,
+        from: this.config.phoneNumber,
+        timestamp: new Date().toISOString()
+      });
+      return { success: false, error: 'SMS service not configured' };
+    }
+
+    // Log message for debugging
+    console.log('SMS Service - Sending:', {
       to: message.to,
       body: message.body,
       from: this.config.phoneNumber,
       timestamp: new Date().toISOString()
     });
 
-    // In production, this would make an actual API call to your backend
-    // which would then use the Twilio SDK to send the SMS
     try {
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // For now, return success
-      // In production, you'd call your backend endpoint here
+      // Make actual API call to Twilio
+      const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${this.config.accountSid}/Messages.json`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Authorization': `Basic ${btoa(`${this.config.accountSid}:${this.config.authToken}`)}`
+        },
+        body: new URLSearchParams({
+          To: message.to,
+          From: this.config.phoneNumber,
+          Body: message.body
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error('Twilio API error:', errorData);
+        return { 
+          success: false, 
+          error: `Twilio API error: ${response.status} ${errorData}` 
+        };
+      }
+
+      const data = await response.json();
+      console.log('SMS sent successfully:', data.sid);
       return { success: true };
     } catch (error) {
       console.error('SMS sending failed:', error);

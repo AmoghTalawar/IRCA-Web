@@ -43,6 +43,14 @@ const FloatingWhatsAppButton: React.FC = () => {
       } else if (ircaCenterIdMatch) {
         // IRCA center detail page with string ID - query database
         const centerId = ircaCenterIdMatch[1];
+        
+        // Add null check to prevent invalid queries
+        if (!centerId || centerId === 'null' || centerId === 'undefined') {
+          console.warn('Invalid IRCA center ID from URL:', centerId);
+          setPhoneNumber('9353410837');
+          return;
+        }
+        
         try {
           const center = await getIRCACenterDetails(centerId);
           

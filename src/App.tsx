@@ -70,6 +70,7 @@ function App() {
             <Route path="/avoidance" element={<Avoidance />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/tracker" element={<TrackerPage />} />
+            
           </Routes>
         </main>
         <Footer />

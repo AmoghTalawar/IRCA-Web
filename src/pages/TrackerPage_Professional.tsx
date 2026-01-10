@@ -22,6 +22,7 @@ import {
 } from '../services/profileTrackerService';
 import { smsService } from '../services/smsService';
 import { databaseTester } from '../utils/databaseTest';
+import { testSMSConfiguration, testRelapseAlert } from '../utils/smsTest';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -58,7 +59,7 @@ interface ExtendedSobrietyTracker extends SobrietyTracker {
 }
 
 // Use interfaces from profileTrackerService to avoid conflicts
-import type { 
+import type {
   SobrietyTracker,
   DailyTrackingLog
 } from '../services/profileTrackerService';
@@ -91,7 +92,7 @@ interface Milestone {
 export const TrackerPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  
+
   // State management
   const [trackers, setTrackers] = useState<ExtendedSobrietyTracker[]>([]);
   const [activeTracker, setActiveTracker] = useState<ExtendedSobrietyTracker | null>(null);
@@ -135,15 +136,15 @@ export const TrackerPage: React.FC = () => {
     try {
       // Get all trackers (including inactive ones) for history
       const response = await getAllSobrietyTrackers(user.id);
-      
+
       if (response.success && response.data) {
         const allTrackers = response.data;
-        
+
         // Sort by creation date (newest first)
-        const sortedTrackers = allTrackers.sort((a, b) => 
+        const sortedTrackers = allTrackers.sort((a, b) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
-        
+
         setTrackerHistory(sortedTrackers);
       }
     } catch (error) {
@@ -165,15 +166,15 @@ export const TrackerPage: React.FC = () => {
 
       // Update the test user ID to use actual logged-in user
       const originalUserId = 'test-user-123';
-      
+
       console.log('🧪 Starting Database Endpoint Tests...');
       console.log('Testing with user ID:', user.id);
-      
+
       // Run all tests
       await databaseTester.runAllTests();
-      
+
       setSuccess('Database tests completed! Check console for detailed results.');
-      
+
     } catch (error) {
       console.error('Database test error:', error);
       setError('Database tests failed. Check console for details.');
@@ -199,19 +200,19 @@ export const TrackerPage: React.FC = () => {
         const now = new Date();
         const start = new Date(activeTracker.start_date);
         const diff = now.getTime() - start.getTime();
-        
+
         const months = Math.floor(diff / (1000 * 60 * 60 * 24 * 30));
         const days = Math.floor((diff % (1000 * 60 * 60 * 24 * 30)) / (1000 * 60 * 60 * 24));
         const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
         const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
         const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-        
+
         let timeString = '';
         if (months > 0) timeString += `${months}m `;
         if (days > 0) timeString += `${days}d `;
         if (hours > 0) timeString += `${hours}h `;
         timeString += `${minutes}m ${seconds}s`;
-        
+
         setElapsedTime(timeString);
       };
 
@@ -362,25 +363,25 @@ export const TrackerPage: React.FC = () => {
     return getHoursSinceStart() >= 24;
   }, [getHoursSinceStart]);
 
-  const getWeeklyProgress = useCallback((): Array<{day: string, saved: number, streak: number}> => {
+  const getWeeklyProgress = useCallback((): Array<{ day: string, saved: number, streak: number }> => {
     if (!activeTracker) return [];
-    
+
     const progress = [];
     const startDate = new Date(activeTracker.start_date);
     const today = new Date();
     const dailyCost = activeTracker.daily_cost || 0;
-    
+
     for (let i = 6; i >= 0; i--) {
       const date = new Date(today);
       date.setDate(date.getDate() - i);
       const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
-      
+
       if (date >= startDate) {
         // Calculate days since start for this specific date
         const daysSober = Math.floor((date.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
         // Use actual current_streak_days if available, otherwise calculate
         const actualStreak = Math.min(daysSober, activeTracker.current_streak_days || daysSober);
-        
+
         progress.push({
           day: dayName,
           saved: dailyCost * Math.max(0, actualStreak),
@@ -394,15 +395,15 @@ export const TrackerPage: React.FC = () => {
         });
       }
     }
-    
+
     return progress;
   }, [activeTracker]);
 
-  const getMilestoneData = useCallback((): Array<{days: number, achieved: boolean, date?: string}> => {
+  const getMilestoneData = useCallback((): Array<{ days: number, achieved: boolean, date?: string }> => {
     const milestones = [1, 7, 30, 90, 180, 365];
     // Use current_streak_days from database for accurate milestone tracking
     const currentDays = activeTracker?.current_streak_days || 0;
-    
+
     return milestones.map(days => ({
       days,
       achieved: currentDays >= days,
@@ -574,6 +575,11 @@ export const TrackerPage: React.FC = () => {
       navigate('/login');
       return;
     }
+
+    // Test SMS configuration on page load (for debugging)
+    console.log('Testing SMS configuration...');
+    testSMSConfiguration();
+
     fetchUserData();
   }, [user, navigate, fetchUserData]);
 
@@ -584,11 +590,11 @@ export const TrackerPage: React.FC = () => {
     try {
       setActionLoading(true);
       setError(null);
-      
+
       const response = await initializeSobrietyTracker(
-        user.id, 
-        newTracker.addiction_type, 
-        undefined, 
+        user.id,
+        newTracker.addiction_type,
+        undefined,
         newTracker.daily_cost
       );
 
@@ -600,7 +606,7 @@ export const TrackerPage: React.FC = () => {
             const allTrackers = trackersResponse.data as ExtendedSobrietyTracker[];
             const activeTrackers = allTrackers.filter(t => t.is_active);
             setTrackers(activeTrackers);
-            
+
             const newTrackerData = activeTrackers.find(t => t.addiction_type === newTracker.addiction_type);
             if (newTrackerData) {
               setActiveTracker(newTrackerData);
@@ -609,11 +615,11 @@ export const TrackerPage: React.FC = () => {
         } catch (refreshError) {
           console.warn('Failed to refresh trackers after creation:', refreshError);
         }
-        
+
         setShowAddTracker(false);
         setNewTracker({ addiction_type: '', daily_cost: 0 });
         setSuccess('New tracker added successfully!');
-        
+
         // Send SMS notification
         try {
           await smsService.sendMilestoneAlert(
@@ -642,7 +648,7 @@ export const TrackerPage: React.FC = () => {
     try {
       setActionLoading(true);
       setError(null);
-      
+
       const response = await updateSobrietyTracker(
         user.id,
         activeTracker.addiction_type,
@@ -656,7 +662,7 @@ export const TrackerPage: React.FC = () => {
         setTrackers(updatedTrackers);
         setActiveTracker(response.data as ExtendedSobrietyTracker);
         setSuccess(`Tracker ${response.data.is_active ? 'started' : 'paused'} successfully!`);
-        
+
         // Send SMS if tracker is started
         if (response.data.is_active) {
           try {
@@ -686,23 +692,23 @@ export const TrackerPage: React.FC = () => {
     try {
       setActionLoading(true);
       setError(null);
-      
+
       const response = await stopSobrietyTracker(activeTracker.id);
 
       if (response.success) {
         // Remove the stopped tracker from active trackers
         const updatedTrackers = trackers.filter(t => t.id !== activeTracker.id);
         setTrackers(updatedTrackers);
-        
+
         // Set active tracker to next available or null
         if (updatedTrackers.length > 0) {
           setActiveTracker(updatedTrackers[0]);
         } else {
           setActiveTracker(null);
         }
-        
+
         setSuccess('Tracker stopped successfully and removed from active trackers.');
-        
+
         // Send SMS notification
         try {
           await smsService.sendRelapseAlert(
@@ -731,7 +737,7 @@ export const TrackerPage: React.FC = () => {
     try {
       setActionLoading(true);
       setError(null);
-      
+
       const response = await recordRelapse(
         user.id,
         activeTracker.addiction_type,
@@ -748,7 +754,7 @@ export const TrackerPage: React.FC = () => {
             const allTrackers = trackersResponse.data as ExtendedSobrietyTracker[];
             const activeTrackers = allTrackers.filter(t => t.is_active);
             setTrackers(activeTrackers);
-            
+
             const updatedTracker = activeTrackers.find(t => t.id === activeTracker.id);
             if (updatedTracker) {
               setActiveTracker(updatedTracker);
@@ -759,26 +765,33 @@ export const TrackerPage: React.FC = () => {
         } catch (refreshError) {
           console.warn('Failed to refresh trackers after relapse:', refreshError);
         }
-        
+
         // Generate and show suggestions
         const triggerSuggestions = generateSuggestions(relapseData.triggers);
         setSuggestions(triggerSuggestions);
         setShowSuggestions(true);
-        
+
         setSuccess('Relapse recorded successfully. Please review the suggestions below.');
-        
+
         // Send SMS notification
         try {
-          await smsService.sendRelapseAlert(
+          console.log('Attempting to send SMS alert...');
+          const smsResult = await smsService.sendRelapseAlert(
             user.email || 'User',
             activeTracker.addiction_type,
             relapseData.triggers,
             relapseData.notes
           );
+
+          if (smsResult.success) {
+            console.log('SMS alert sent successfully');
+          } else {
+            console.warn('SMS alert failed:', smsResult.error);
+          }
         } catch (smsError) {
           console.warn('SMS notification failed:', smsError);
         }
-        
+
         // Reset form
         setRelapseData({ triggers: [], notes: '' });
         setShowRelapseForm(false);
@@ -799,7 +812,7 @@ export const TrackerPage: React.FC = () => {
     try {
       setActionLoading(true);
       setError(null);
-      
+
       const response = await createUserGoal(user.id, {
         goal_type: newGoal.goal_type,
         goal_description: newGoal.goal_description,
@@ -818,7 +831,7 @@ export const TrackerPage: React.FC = () => {
         } catch (refreshError) {
           console.warn('Failed to refresh goals after creation:', refreshError);
         }
-        
+
         setShowAddGoal(false);
         setNewGoal({
           goal_type: 'sobriety',
@@ -880,7 +893,7 @@ export const TrackerPage: React.FC = () => {
             <p className="text-sm text-muted-foreground">Track your recovery journey</p>
           </div>
         </div>
-        
+
         {/* Database Test Button */}
         <div className="flex gap-2">
           <Button
@@ -897,7 +910,7 @@ export const TrackerPage: React.FC = () => {
             <Clock className="h-4 w-4" />
             {showHistory ? 'Hide History' : 'Show History'}
           </Button>
-          
+
           <Button
             variant="outline"
             size="sm"
@@ -955,7 +968,7 @@ export const TrackerPage: React.FC = () => {
               trend="up"
               color="green"
             />
-            
+
             <StatsCard
               title="Total Saved"
               value={shouldShowSavings() ? formatCurrency(calculateTotalSavings()) : '---'}
@@ -963,7 +976,7 @@ export const TrackerPage: React.FC = () => {
               trend="up"
               color="green"
             />
-            
+
             <StatsCard
               title="Highest Streak"
               value={`${getLongestStreak()} days`}
@@ -971,7 +984,7 @@ export const TrackerPage: React.FC = () => {
               trend="neutral"
               color="blue"
             />
-            
+
             <StatsCard
               title="Total Relapses"
               value={getTotalRelapses()}
@@ -1091,7 +1104,7 @@ export const TrackerPage: React.FC = () => {
                         <div className="text-2xl font-bold text-blue-700">
                           {formatCurrency(calculateProjectedSavings())}
                         </div>
-                        <div className="text-sm text-blue-600">Projected Annual</div>
+                        <div className="text-sm text-blue-600"></div>
                         <div className="text-xs text-blue-500 mt-1">
                           If current streak continues
                         </div>
@@ -1121,7 +1134,7 @@ export const TrackerPage: React.FC = () => {
                           Savings Calculation Active
                         </div>
                         <div className="text-xs text-yellow-600">
-                          Financial savings will appear after 24 hours of tracking. 
+                          Financial savings will appear after 24 hours of tracking.
                           Current progress: {getHoursSinceStart()} hours completed.
                         </div>
                       </div>
@@ -1222,15 +1235,14 @@ export const TrackerPage: React.FC = () => {
                   <div key={tracker.id} className="border rounded-lg p-4 bg-card">
                     <div className="flex justify-between items-start mb-3">
                       <div className="flex items-center space-x-3">
-                        <div className={`w-3 h-3 rounded-full ${
-                          tracker.is_active ? 'bg-green-500 animate-pulse' : 'bg-gray-400'
-                        }`}></div>
+                        <div className={`w-3 h-3 rounded-full ${tracker.is_active ? 'bg-green-500 animate-pulse' : 'bg-gray-400'
+                          }`}></div>
                         <div>
                           <h3 className="font-medium capitalize">
                             {tracker.addiction_type} Tracker
                           </h3>
                           <div className="flex items-center space-x-2 mt-1">
-                            <Badge 
+                            <Badge
                               variant={tracker.is_active ? "success" : "secondary"}
                               className="text-xs"
                             >
@@ -1278,9 +1290,9 @@ export const TrackerPage: React.FC = () => {
                       <div>
                         <div className="text-muted-foreground mb-1">Duration</div>
                         <div className="font-medium">
-                          {tracker.end_date 
+                          {tracker.end_date
                             ? `${calculateDuration(tracker.start_date, tracker.end_date)} days`
-                            : tracker.is_active 
+                            : tracker.is_active
                               ? `${calculateDuration(tracker.start_date, new Date().toISOString())} days`
                               : '---'
                           }

@@ -3,9 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { ArrowLeft, Building, MapPin, Phone, Bed, Star } from 'lucide-react';
-import { filterCenters } from '../data/centers';
-import { filterCenters as filterCentersSupabase, FilterCriteria } from '../services/supabaseService';
+import { ArrowLeft, Building, Bed, Star } from 'lucide-react';
+import { filterCenters as filterCentersSupabase } from '../services/supabaseService';
 
 const PrivateCentersPage = () => {
   const [searchParams] = useSearchParams();
@@ -41,7 +40,7 @@ const PrivateCentersPage = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <section className="bg-gradient-to-r from-secondary to-secondary/80 text-white py-16">
+      <section className="bg-gradient-to-r from-primary to-primary/80 text-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center mb-6">
             <Link to="/" className="flex items-center text-white/80 hover:text-white transition-colors">
@@ -51,7 +50,7 @@ const PrivateCentersPage = () => {
           </div>
           <div className="text-center">
             <Badge className="bg-white/20 text-white border border-white/40 mb-4">Private Facilities</Badge>
-            <h1 className="text-4xl font-heading font-bold mb-4">Private IRCAs</h1>
+            <h1 className="text-4xl font-heading font-bold mb-4 text-white">Private IRCAs</h1>
             <p className="text-lg text-white/90 max-w-2xl mx-auto">
               Premium private rehabilitation centers offering specialized care,
               luxury amenities, and comprehensive recovery programs.
@@ -75,8 +74,8 @@ const PrivateCentersPage = () => {
           {isLoading ? (
             <div className="flex items-center justify-center py-20">
               <div className="text-center">
-                <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-secondary"></div>
-                <p className="mt-4 text-lg font-semibold text-secondary">Loading centers...</p>
+                <div className="inline-block animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-primary"></div>
+                <p className="mt-4 text-lg font-semibold text-primary">Loading centers...</p>
               </div>
             </div>
           ) : (
@@ -98,14 +97,14 @@ const PrivateCentersPage = () => {
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <CardTitle className="text-xl font-heading text-secondary mb-2">
+                      <CardTitle className="text-xl font-heading text-primary mb-2">
                         {center.name}
                       </CardTitle>
-                      <Badge variant="secondary" className="bg-secondary/10 text-secondary border-secondary/20">
+                      <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">
                         📍 {center.district}
                       </Badge>
                     </div>
-                    <Badge variant="outline" className="text-xs font-bold border-secondary text-secondary">
+                    <Badge variant="outline" className="text-xs font-bold border-primary text-primary">
                       Private
                     </Badge>
                   </div>
@@ -116,24 +115,24 @@ const PrivateCentersPage = () => {
 
                   <div className="space-y-2">
                     <div className="flex items-center space-x-2">
-                      <div className="p-2 bg-secondary/10 rounded-lg">
-                        <Building className="h-4 w-4 text-secondary" />
+                      <div className="p-2 bg-primary/10 rounded-lg">
+                        <Building className="h-4 w-4 text-primary" />
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground font-medium">Services</p>
-                        <p className="text-sm font-bold text-secondary">{center.services}</p>
+                        <p className="text-sm font-bold text-primary">{center.services}</p>
                       </div>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4 py-3 px-3 bg-background/50 rounded-lg border border-border/50">
                     <div className="flex items-center space-x-2">
-                      <div className="p-2 bg-secondary/10 rounded-lg">
-                        <Bed className="h-4 w-4 text-secondary" />
+                      <div className="p-2 bg-primary/10 rounded-lg">
+                        <Bed className="h-4 w-4 text-primary" />
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground font-medium">Beds</p>
-                        <p className="text-sm font-bold text-secondary">{center.beds}</p>
+                        <p className="text-sm font-bold text-primary">{center.beds}</p>
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
@@ -147,8 +146,8 @@ const PrivateCentersPage = () => {
                     </div>
                   </div>
 
-                  <Button asChild className="w-full bg-secondary hover:bg-secondary/90">
-                    <Link to={`/center/${center.id}`}>
+                  <Button asChild className="w-full bg-primary hover:bg-primary/90">
+                    <Link to={center.center_id ? `/irca-center/${center.center_id}` : `/center/${center.id}`}>
                       View Details
                       <ArrowLeft className="ml-2 h-4 w-4 rotate-180" />
                     </Link>

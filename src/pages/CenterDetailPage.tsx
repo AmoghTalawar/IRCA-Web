@@ -36,8 +36,15 @@ const CenterDetailPage = () => {
   // Fetch center data from database
   useEffect(() => {
     const fetchCenter = async () => {
+      // Add validation for the ID parameter
+      if (!id || id === 'null' || id === 'undefined' || id === '') {
+        console.warn('Invalid center ID provided:', id);
+        setIsLoading(false);
+        return;
+      }
+
       try {
-        const centerData = await getCenterByIdFromDB(id || '');
+        const centerData = await getCenterByIdFromDB(id);
         setCenter(centerData);
       } catch (error) {
         console.error('Error fetching center details:', error);

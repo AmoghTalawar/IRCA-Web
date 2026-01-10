@@ -1,96 +1,66 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
-import { Play, ExternalLink } from 'lucide-react';
-import { getVideosByChannel } from './api/youtube';
+import { Play, Music, Video, FileAudio } from 'lucide-react'; // Added icons for Audio/Video distinction
+import { supabase } from '../../lib/supabaseClient';
 
-interface VideoItem {
+interface MediaItem {
   id: string;
+  created_at: string;
   title: string;
-  description: string;
-  thumbnail: string;
-  publishedAt: string;
-  channelId: string;
-  channelTitle: string;
+  category: string;
+  type: 'audio' | 'video';
+  file_url: string;
+  file_path: string;
+  uploaded_by?: string;
 }
 
 const VideoMotivation = () => {
-  const [activeTab, setActiveTab] = useState('bhajans');
-  const [videoData, setVideoData] = useState<VideoItem[]>([]);
+  // Default to the correct category ID expected by the database
+  const [activeTab, setActiveTab] = useState('bhajans-video');
+  const [mediaData, setMediaData] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Define channel IDs for different video categories
-  const channelIds: Record<string, string[]> = {
-    bhajans: [
-      'UCX5EyL5fB7fQX5p5u5O5p5Q', // Spiritual Bhajans - Placeholder ID
-      'UCq-Fj5jknLsUf-MWSBbX5Ow', // T-Series Bhakti Sagar - Placeholder ID
-      'UCX5EyL5fB7fQX5p5u5O5p5Q', // Nova Spiritual India - Placeholder ID
-      'UCq-Fj5jknLsUf-MWSBbX5Ow'  // Bhakti Channel - Placeholder ID
-    ],
-    atmavalokana: [
-      'UCX5EyL5fB7fQX5p5u5O5p5Q', // Indian Spiritual Heritage - Placeholder ID
-      'UCq-Fj5jknLsUf-MWSBbX5Ow'  // The Spiritual Talks - Placeholder ID
-    ],
-    prayer: [
-      'UCX5EyL5fB7fQX5p5u5O5p5Q', // Shemaroo Bhakti - Placeholder ID
-      'UCq-Fj5jknLsUf-MWSBbX5Ow'  // Devotional TV - Placeholder ID
-    ],
-    other: [
-      'UCX5EyL5fB7fQX5p5u5O5p5Q', // DK Motives - Placeholder ID
-      'UCq-Fj5jknLsUf-MWSBbX5Ow', // Rajesh Gowda - Placeholder ID
-      'UCX5EyL5fB7fQX5p5u5O5p5Q'  // Hi Shivaraj Kannada - Placeholder ID
-    ]
-  };
-
+  // Updated tabs to match the IDs used in the Admin Dashboard (Dashboard.tsx)
   const tabs = [
-    { id: 'bhajans', label: '🎵 Bhajans', icon: '🎵' },
-    { id: 'atmavalokana', label: '🧘 Atmavalokana Talks', icon: '🧘' },
-    { id: 'prayer', label: '🙏 Prayer Talks', icon: '🙏' },
+    { id: 'bhajans-video', label: '🎵 Bhajans', icon: '🎵' },
+    { id: 'atmavalokana-video', label: '🧘 Atmavalokana Talks', icon: '🧘' },
+    { id: 'prayer-video', label: '🙏 Prayer Talks', icon: '🙏' },
     { id: 'other', label: '🌿 Other Related Videos', icon: '🌿' }
   ];
 
   useEffect(() => {
-    const loadVideoData = async () => {
+    const loadMediaData = async () => {
       setLoading(true);
       setError(null);
-      
+
       try {
-        // Fetch videos from all channels in the current category
-        const channels = channelIds[activeTab];
-        const allVideos: VideoItem[] = [];
-        
-        console.log(`Loading videos for category: ${activeTab}`);
-        
-        // Fetch from each channel concurrently
-        const promises = channels.map(channelId => getVideosByChannel(channelId));
-        const results = await Promise.all(promises);
-        
-        // Combine all videos and sort by publish date (newest first)
-        results.forEach(videos => {
-          if (Array.isArray(videos)) {
-            allVideos.push(...videos);
-          }
-        });
-        
-        console.log(`Total videos fetched for ${activeTab}: ${allVideos.length}`);
-        
-        // Sort by published date (newest first)
-        allVideos.sort((a, b) => {
-          return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
-        });
-        
-        // Take only the first 12 videos
-        setVideoData(allVideos.slice(0, 12));
-      } catch (err) {
-        console.error('Error loading video data:', err);
-        setError('Failed to load video content. Please try again later.');
+        console.log(`Loading media for category: ${activeTab}`);
+
+        const { data, error: supabaseError } = await supabase
+          .from('media_library')
+          .select('*')
+          .eq('category', activeTab)
+          .order('created_at', { ascending: false });
+
+        if (supabaseError) {
+          throw supabaseError;
+        }
+
+        console.log(`Total media fetched for ${activeTab}: ${data?.length || 0}`);
+
+        setMediaData(data as MediaItem[] || []);
+
+      } catch (err: any) {
+        console.error('Error loading media data:', err);
+        setError(err.message || 'Failed to load media content. Please try again later.');
       } finally {
         setLoading(false);
       }
     };
 
-    loadVideoData();
+    loadMediaData();
   }, [activeTab]);
 
   const formatPublishedDate = (dateString: string) => {
@@ -98,26 +68,24 @@ const VideoMotivation = () => {
     return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   };
 
-  const playVideo = (videoId: string) => {
-    // In a real implementation, this would open an inline player
-    // For now, we'll open in a new tab
-    window.open(`https://www.youtube.com/watch?v=${videoId}`, '_blank');
+  const handleMediaError = (id: string) => {
+    console.warn(`Media failed to load for ID: ${id}. Hiding from view.`);
+    setMediaData(prev => prev.filter(item => item.id !== id));
   };
 
   return (
     <div className="space-y-6">
-      {/* Video Category Tabs */}
+      {/* Category Tabs */}
       <div className="flex flex-wrap gap-2 mb-6">
         {tabs.map((tab) => (
           <Button
             key={tab.id}
             variant={activeTab === tab.id ? 'default' : 'outline'}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-full font-medium transition-all ${
-              activeTab === tab.id
-                ? 'bg-primary text-white shadow-md'
-                : 'hover:bg-primary/10'
-            }`}
+            className={`px-4 py-2 rounded-full font-medium transition-all ${activeTab === tab.id
+              ? 'bg-primary text-white shadow-md'
+              : 'hover:bg-primary/10'
+              }`}
           >
             {tab.label}
           </Button>
@@ -128,7 +96,7 @@ const VideoMotivation = () => {
       {loading && (
         <div className="flex justify-center items-center py-12">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-          <span className="ml-3 text-lg text-primary">Loading latest videos...</span>
+          <span className="ml-3 text-lg text-primary">Loading media content...</span>
         </div>
       )}
 
@@ -148,53 +116,59 @@ const VideoMotivation = () => {
         </Card>
       )}
 
-      {/* Video Content Grid */}
+      {/* Media Content Grid */}
       {!loading && !error && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {videoData.length > 0 ? (
-            videoData.map((video) => (
-              <Card 
-                key={video.id} 
-                className="overflow-hidden border-2 border-border hover:border-primary/30 transition-all duration-300 hover:shadow-lg"
+          {mediaData.length > 0 ? (
+            mediaData.map((item) => (
+              <Card
+                key={item.id}
+                className="overflow-hidden border-2 border-border hover:border-primary/30 transition-all duration-300 hover:shadow-lg flex flex-col"
               >
-                <div className="relative">
-                  <img 
-                    src={video.thumbnail} 
-                    alt={video.title} 
-                    className="w-full h-48 object-cover"
-                  />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                    <Button
-                      size="lg"
-                      className="rounded-full w-16 h-16 bg-white/90 hover:bg-white text-primary shadow-lg"
-                      onClick={() => playVideo(video.id)}
+                <div className="relative bg-black/5 aspect-video flex items-center justify-center">
+                  {item.type === 'video' ? (
+                    <video
+                      controls
+                      className="w-full h-full object-cover"
+                      src={item.file_url}
+                      onError={() => handleMediaError(item.id)}
                     >
-                      <Play className="h-8 w-8" />
-                    </Button>
-                  </div>
+                      Your browser does not support the video tag.
+                    </video>
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-secondary/20 p-6">
+                      <FileAudio className="h-16 w-16 text-primary mb-2 opacity-80" />
+                      <audio
+                        controls
+                        className="w-full mt-4"
+                        src={item.file_url}
+                        onError={() => handleMediaError(item.id)}
+                      >
+                        Your browser does not support the audio element.
+                      </audio>
+                    </div>
+                  )}
+                  {item.type === 'video' && (
+                    <div className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded flex items-center">
+                      <Video className="w-3 h-3 mr-1" /> Video
+                    </div>
+                  )}
+                  {item.type === 'audio' && (
+                    <div className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded flex items-center">
+                      <Music className="w-3 h-3 mr-1" /> Audio
+                    </div>
+                  )}
                 </div>
-                
+
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-lg line-clamp-2">{video.title}</CardTitle>
+                  <CardTitle className="text-lg line-clamp-2" title={item.title}>{item.title}</CardTitle>
                 </CardHeader>
-                
-                <CardContent>
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-                    {video.description}
-                  </p>
-                  <div className="flex justify-between items-center text-xs text-muted-foreground mb-3">
-                    <span>{video.channelTitle}</span>
-                    <span>{formatPublishedDate(video.publishedAt)}</span>
+
+                <CardContent className="mt-auto">
+                  <div className="flex justify-between items-center text-xs text-muted-foreground">
+                    <span className="capitalize">{item.category}</span>
+                    <span>{formatPublishedDate(item.created_at)}</span>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full"
-                    onClick={() => playVideo(video.id)}
-                  >
-                    <ExternalLink className="mr-2 h-4 w-4" />
-                    View on YouTube
-                  </Button>
                 </CardContent>
               </Card>
             ))
@@ -204,21 +178,15 @@ const VideoMotivation = () => {
                 <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
                   <Play className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="text-xl font-semibold mb-2">No Videos Available</h3>
+                <h3 className="text-xl font-semibold mb-2">No Media Available</h3>
                 <p className="text-muted-foreground mb-4">
-                  No videos found for this category. This could be due to:
+                  No audio or video content found for the '{activeTab}' category.
                 </p>
-                <ul className="text-muted-foreground text-sm mb-4 text-left max-w-md mx-auto">
-                  <li className="mb-1">• Invalid or expired YouTube API key</li>
-                  <li className="mb-1">• Incorrect YouTube channel IDs</li>
-                  <li className="mb-1">• YouTube API quota exceeded</li>
-                  <li>• Network connectivity issues</li>
-                </ul>
                 <Button
                   variant="outline"
                   onClick={() => window.location.reload()}
                 >
-                  Retry Loading
+                  Refresh
                 </Button>
               </CardContent>
             </Card>

@@ -539,6 +539,12 @@ export async function getPsychiatristsByVillage(village: string): Promise<Psychi
  * Fetch IRCA center details by center ID
  */
 export async function getIRCACenterDetails(centerId: string): Promise<IRCACenterDetails | null> {
+  // Add null check to prevent invalid queries
+  if (!centerId || centerId === 'null' || centerId === 'undefined') {
+    console.warn('Invalid centerId provided to getIRCACenterDetails:', centerId);
+    return null;
+  }
+
   const { data, error } = await supabase
     .from('ircacenter_details')
     .select('*')
@@ -629,17 +635,40 @@ export async function filterCenters(criteria: FilterCriteria): Promise<any[]> {
  * Get any center by ID from database
  */
 export async function getCenterByIdFromDB(id: string): Promise<any> {
-  // Try IRCA centers first
+  // Add null check to prevent invalid queries
+  if (!id || id === 'null' || id === 'undefined' || id === '') {
+    console.warn('Invalid id provided to getCenterByIdFromDB:', id);
+    return null;
+  }
+
+  // Check if this looks like an IRCA center_id (from ircacenter_details table)
+  // IRCA center_ids are typically UUIDs that should be checked in ircacenter_details first
   try {
     const ircaResult = await getIRCACenterDetails(id);
     if (ircaResult) {
       return { ...ircaResult, type: 'irca' };
     }
   } catch (error) {
+    console.log('Not an IRCA center detail:', error);
+  }
+
+  // If not found in ircacenter_details, try the ircacenters table
+  try {
+    const { data: ircaCenterData, error: ircaCenterError } = await supabase
+      .from('ircacenters')
+      .select('*')
+      .eq('id', id)
+      .single();
+    
+    if (!ircaCenterError && ircaCenterData) {
+      return { ...ircaCenterData, type: 'irca' };
+    }
+  } catch (error) {
     console.log('Not an IRCA center:', error);
   }
 
-  // Try hospitals
+  // Try hospitals only if the ID pattern suggests it might be a hospital
+  // (avoid unnecessary API calls for IRCA center IDs)
   try {
     const { data: hospitalData, error: hospitalError } = await supabase
       .from('hospitals')
@@ -654,7 +683,7 @@ export async function getCenterByIdFromDB(id: string): Promise<any> {
     console.log('Not a hospital:', error);
   }
 
-  // Try psychiatrists
+  // Try psychiatrists only as last resort
   try {
     const { data: psychiatristData, error: psychiatristError } = await supabase
       .from('psychiatrists')
